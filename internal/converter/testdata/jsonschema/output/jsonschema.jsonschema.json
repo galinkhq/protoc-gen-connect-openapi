@@ -98,7 +98,12 @@
         "ROLE_MEMBER",
         "ROLE_ADMIN"
       ],
-      "description": "Role determines what a user can do."
+      "description": "Role determines what a user can do.",
+      "x-enumDescriptions": {
+        "ROLE_UNSPECIFIED": "ROLE_UNSPECIFIED is the default value.",
+        "ROLE_MEMBER": "ROLE_MEMBER is a regular user.",
+        "ROLE_ADMIN": "ROLE_ADMIN can administer the system."
+      }
     },
     "jsonschema.User": {
       "type": "object",
