@@ -82,20 +82,34 @@ paths:
           application/json:
             schema:
               type: object
-              not:
-                required:
-                  - profile
-                  - settings
-              properties:
-                profile:
+              anyOf:
+                - type: object
+                  properties:
+                    profile:
+                      title: profile
+                      $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Profile'
                   title: profile
-                  $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Profile'
-                settings:
+                - type: object
+                  properties:
+                    settings:
+                      title: settings
+                      $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Settings'
                   title: settings
-                  $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Settings'
+              unevaluatedProperties: false
+              not:
+                allOf:
+                  - anyOf:
+                      - required:
+                          - profile
+                      - required:
+                          - settings
+                  - not:
+                      oneOf:
+                        - required:
+                            - profile
+                        - required:
+                            - settings
               title: UpdateWithOneofRequest
-              additionalProperties: false
-              description: At most one of `profile`, `settings` may be set.
         required: true
       responses:
         default:
@@ -335,23 +349,38 @@ components:
       additionalProperties: false
     proto_names.io.swagger.petstore.v2.UpdateWithOneofRequest:
       type: object
+      anyOf:
+        - type: object
+          properties:
+            profile:
+              title: profile
+              $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Profile'
+          title: profile
+        - type: object
+          properties:
+            settings:
+              title: settings
+              $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Settings'
+          title: settings
+      unevaluatedProperties: false
       not:
-        required:
-          - profile
-          - settings
+        allOf:
+          - anyOf:
+              - required:
+                  - profile
+              - required:
+                  - settings
+          - not:
+              oneOf:
+                - required:
+                    - profile
+                - required:
+                    - settings
       properties:
         account_id:
           type: string
           title: account_id
-        profile:
-          title: profile
-          $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Profile'
-        settings:
-          title: settings
-          $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Settings'
       title: UpdateWithOneofRequest
-      additionalProperties: false
-      description: At most one of `profile`, `settings` may be set.
 security: []
 tags:
   - name: proto_names.io.swagger.petstore.v2.Foo

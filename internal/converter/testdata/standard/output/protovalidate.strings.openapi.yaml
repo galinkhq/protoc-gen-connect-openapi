@@ -258,15 +258,18 @@ components:
       additionalProperties: false
     buf.validate.conformance.cases.StringInOneof:
       type: object
-      properties:
-        bar:
-          type: string
+      anyOf:
+        - type: object
+          properties:
+            bar:
+              type: string
+              title: bar
+              enum:
+                - a
+                - b
           title: bar
-          enum:
-            - a
-            - b
+      unevaluatedProperties: false
       title: StringInOneof
-      additionalProperties: false
     buf.validate.conformance.cases.StringLen:
       type: object
       properties:

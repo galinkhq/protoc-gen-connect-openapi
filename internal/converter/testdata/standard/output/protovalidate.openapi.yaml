@@ -215,28 +215,26 @@ components:
       description: A point in time in RFC 3339 format, with up to nanosecond precision. Output uses UTC (`Z`); input may use an offset from UTC.
     protovalidate.CELMessage:
       type: object
-      not:
-        anyOf:
-          - required:
-              - a
-              - b
-          - not:
-              anyOf:
-                - required:
-                    - a
-                - required:
-                    - b
-      properties:
-        a:
-          type: string
+      oneOf:
+        - type: object
+          properties:
+            a:
+              type: string
+              title: a
+              minLength: 1
           title: a
-          minLength: 1
-        b:
-          type: string
+          required:
+            - a
+        - type: object
+          properties:
+            b:
+              type: string
+              title: b
           title: b
+          required:
+            - b
+      unevaluatedProperties: false
       title: CELMessage
-      additionalProperties: false
-      description: Exactly one of `a`, `b` must be set.
     protovalidate.LotsOfValidationRules:
       type: object
       properties:
@@ -1435,28 +1433,26 @@ components:
       additionalProperties: false
     protovalidate.OneOfMessage:
       type: object
-      not:
-        anyOf:
-          - required:
-              - a
-              - b
-          - not:
-              anyOf:
-                - required:
-                    - a
-                - required:
-                    - b
-      properties:
-        a:
-          type: string
+      oneOf:
+        - type: object
+          properties:
+            a:
+              type: string
+              title: a
+              minLength: 1
           title: a
-          minLength: 1
-        b:
-          type: string
+          required:
+            - a
+        - type: object
+          properties:
+            b:
+              type: string
+              title: b
           title: b
+          required:
+            - b
+      unevaluatedProperties: false
       title: OneOfMessage
-      additionalProperties: false
-      description: Exactly one of `a`, `b` must be set.
 security: []
 tags:
   - name: protovalidate.MessageFields

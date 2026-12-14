@@ -309,46 +309,37 @@
       },
       "protovalidate.CELMessage": {
         "type": "object",
-        "not": {
-          "anyOf": [
-            {
-              "required": [
-                "a",
-                "b"
-              ]
-            },
-            {
-              "not": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "a"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "b"
-                    ]
-                  }
-                ]
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "string",
+                "title": "a",
+                "minLength": 1
               }
-            }
-          ]
-        },
-        "properties": {
-          "a": {
-            "type": "string",
+            },
             "title": "a",
-            "minLength": 1
+            "required": [
+              "a"
+            ]
           },
-          "b": {
-            "type": "string",
-            "title": "b"
+          {
+            "type": "object",
+            "properties": {
+              "b": {
+                "type": "string",
+                "title": "b"
+              }
+            },
+            "title": "b",
+            "required": [
+              "b"
+            ]
           }
-        },
-        "title": "CELMessage",
-        "additionalProperties": false,
-        "description": "Exactly one of `a`, `b` must be set."
+        ],
+        "unevaluatedProperties": false,
+        "title": "CELMessage"
       },
       "protovalidate.LotsOfValidationRules": {
         "type": "object",
@@ -1748,46 +1739,37 @@
       },
       "protovalidate.OneOfMessage": {
         "type": "object",
-        "not": {
-          "anyOf": [
-            {
-              "required": [
-                "a",
-                "b"
-              ]
-            },
-            {
-              "not": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "a"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "b"
-                    ]
-                  }
-                ]
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "string",
+                "title": "a",
+                "minLength": 1
               }
-            }
-          ]
-        },
-        "properties": {
-          "a": {
-            "type": "string",
+            },
             "title": "a",
-            "minLength": 1
+            "required": [
+              "a"
+            ]
           },
-          "b": {
-            "type": "string",
-            "title": "b"
+          {
+            "type": "object",
+            "properties": {
+              "b": {
+                "type": "string",
+                "title": "b"
+              }
+            },
+            "title": "b",
+            "required": [
+              "b"
+            ]
           }
-        },
-        "title": "OneOfMessage",
-        "additionalProperties": false,
-        "description": "Exactly one of `a`, `b` must be set."
+        ],
+        "unevaluatedProperties": false,
+        "title": "OneOfMessage"
       }
     }
   },

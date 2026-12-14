@@ -27,40 +27,6 @@ import (
 )
 
 func SchemaWithMessageAnnotations(opts options.Options, schema *base.Schema, desc protoreflect.MessageDescriptor) *base.Schema {
-	// A declared oneof marked required must have exactly one member set. The
-	// generated schema already forbids setting more than one, matching plain
-	// protobuf semantics, so only "none set" is added here.
-	oneofs := desc.Oneofs()
-	for i := 0; i < oneofs.Len(); i++ {
-		oneof := oneofs.Get(i)
-		if oneof.IsSynthetic() {
-			continue
-		}
-		oneofRules, err := protovalidate.ResolveOneofRules(oneof)
-		if err != nil {
-			opts.Logger.Warn("unable to resolve oneof rules", slog.Any("error", err), slog.Any("oneof", oneof.FullName()))
-			continue
-		}
-		if !oneofRules.GetRequired() {
-			continue
-		}
-		fields := oneof.Fields()
-		fieldNames := make([]string, 0, fields.Len())
-		for j := 0; j < fields.Len(); j++ {
-			fieldNames = append(fieldNames, util.MakeFieldName(opts, fields.Get(j)))
-		}
-		if len(fieldNames) == 0 {
-			continue
-		}
-		util.AddViolations(schema, util.OneofNoneSet(fieldNames))
-		// The message schema usually already notes that at most one member may
-		// be set; tighten that note rather than adding a second one.
-		if atMostOne := util.OneofNote(fieldNames, false); strings.Contains(schema.Description, atMostOne) {
-			schema.Description = strings.Replace(schema.Description, atMostOne, util.OneofNote(fieldNames, true), 1)
-		} else {
-			schema.Description = util.AppendDescription(schema.Description, util.OneofNote(fieldNames, true))
-		}
-	}
 	rules, err := protovalidate.ResolveMessageRules(desc)
 	if err != nil {
 		opts.Logger.Warn("unable to resolve message rules", slog.Any("error", err))
@@ -94,6 +60,23 @@ func SchemaWithMessageAnnotations(opts options.Options, schema *base.Schema, des
 		}
 	}
 	return schema
+}
+
+func SchemaWithOneofAnnotations(opts options.Options, group *base.Schema, desc protoreflect.OneofDescriptor) *base.Schema {
+	rules, err := protovalidate.ResolveOneofRules(desc)
+	if err != nil {
+		opts.Logger.Warn("unable to resolve oneof rules", slog.Any("error", err), slog.Any("oneof", desc.FullName()))
+		return group
+	}
+	if !rules.GetRequired() {
+		return group
+	}
+	for _, variant := range group.AnyOf {
+		variantSchema := variant.Schema()
+		variantSchema.Required = append(variantSchema.Required, variantSchema.Properties.First().Key())
+	}
+	group.OneOf, group.AnyOf, group.Not = group.AnyOf, nil, nil
+	return group
 }
 
 func SchemaWithFieldAnnotations(opts options.Options, schema *base.Schema, desc protoreflect.FieldDescriptor, onlyScalar bool) *base.Schema {

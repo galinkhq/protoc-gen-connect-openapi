@@ -253,74 +253,208 @@
       },
       "oneof_rendering.ComplianceRequest": {
         "type": "object",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kyb": {
+                "type": "string",
+                "title": "kyb"
+              }
+            },
+            "title": "kyb"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kyc": {
+                "type": "string",
+                "title": "kyc"
+              }
+            },
+            "title": "kyc"
+          }
+        ],
+        "unevaluatedProperties": false,
         "not": {
-          "required": [
-            "kyc",
-            "kyb"
+          "allOf": [
+            {
+              "anyOf": [
+                {
+                  "required": [
+                    "kyb"
+                  ]
+                },
+                {
+                  "required": [
+                    "kyc"
+                  ]
+                }
+              ]
+            },
+            {
+              "not": {
+                "oneOf": [
+                  {
+                    "required": [
+                      "kyb"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "kyc"
+                    ]
+                  }
+                ]
+              }
+            }
           ]
         },
         "properties": {
           "reference": {
             "type": "string",
             "title": "reference"
-          },
-          "kyc": {
-            "type": "string",
-            "title": "kyc"
-          },
-          "kyb": {
-            "type": "string",
-            "title": "kyb"
           }
         },
-        "title": "ComplianceRequest",
-        "additionalProperties": false,
-        "description": "At most one of `kyc`, `kyb` may be set."
+        "title": "ComplianceRequest"
       },
       "oneof_rendering.ContactRequest": {
         "type": "object",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "title": "email"
+              }
+            },
+            "title": "email"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "phone": {
+                "type": "string",
+                "title": "phone"
+              }
+            },
+            "title": "phone"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "post": {
+                "type": "string",
+                "title": "post"
+              }
+            },
+            "title": "post"
+          }
+        ],
+        "unevaluatedProperties": false,
         "not": {
-          "anyOf": [
+          "allOf": [
             {
-              "required": [
-                "email",
-                "phone"
+              "anyOf": [
+                {
+                  "required": [
+                    "email"
+                  ]
+                },
+                {
+                  "required": [
+                    "phone"
+                  ]
+                },
+                {
+                  "required": [
+                    "post"
+                  ]
+                }
               ]
             },
             {
-              "required": [
-                "email",
-                "post"
-              ]
-            },
-            {
-              "required": [
-                "phone",
-                "post"
-              ]
+              "not": {
+                "oneOf": [
+                  {
+                    "required": [
+                      "email"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "phone"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "post"
+                    ]
+                  }
+                ]
+              }
             }
           ]
         },
-        "properties": {
-          "email": {
-            "type": "string",
-            "title": "email"
-          },
-          "phone": {
-            "type": "string",
-            "title": "phone"
-          },
-          "post": {
-            "type": "string",
-            "title": "post"
-          }
-        },
         "title": "ContactRequest",
-        "additionalProperties": false,
-        "description": "Three members: the at-most-one rule is written as forbidden pairs.\n\nAt most one of `email`, `phone`, `post` may be set."
+        "description": "Three members: the at-most-one rule is written as forbidden pairs."
       },
       "oneof_rendering.DeliveryRequest": {
         "type": "object",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "courier": {
+                "type": "string",
+                "title": "courier"
+              }
+            },
+            "title": "courier"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "drone": {
+                "type": "string",
+                "title": "drone"
+              }
+            },
+            "title": "drone"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "locker": {
+                "type": "string",
+                "title": "locker"
+              }
+            },
+            "title": "locker"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mail": {
+                "type": "string",
+                "title": "mail"
+              }
+            },
+            "title": "mail"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "pickup": {
+                "type": "string",
+                "title": "pickup"
+              }
+            },
+            "title": "pickup"
+          }
+        ],
+        "unevaluatedProperties": false,
         "not": {
           "allOf": [
             {
@@ -337,17 +471,17 @@
                 },
                 {
                   "required": [
+                    "locker"
+                  ]
+                },
+                {
+                  "required": [
                     "mail"
                   ]
                 },
                 {
                   "required": [
                     "pickup"
-                  ]
-                },
-                {
-                  "required": [
-                    "locker"
                   ]
                 }
               ]
@@ -367,6 +501,11 @@
                   },
                   {
                     "required": [
+                      "locker"
+                    ]
+                  },
+                  {
+                    "required": [
                       "mail"
                     ]
                   },
@@ -374,132 +513,183 @@
                     "required": [
                       "pickup"
                     ]
-                  },
-                  {
-                    "required": [
-                      "locker"
-                    ]
                   }
                 ]
               }
             }
           ]
         },
-        "properties": {
-          "courier": {
-            "type": "string",
-            "title": "courier"
-          },
-          "drone": {
-            "type": "string",
-            "title": "drone"
-          },
-          "mail": {
-            "type": "string",
-            "title": "mail"
-          },
-          "pickup": {
-            "type": "string",
-            "title": "pickup"
-          },
-          "locker": {
-            "type": "string",
-            "title": "locker"
-          }
-        },
         "title": "DeliveryRequest",
-        "additionalProperties": false,
-        "description": "Five members: pairs would grow quadratically, so the rule is written as\n \"some member set, but not exactly one\".\n\nAt most one of `courier`, `drone`, `mail`, `pickup`, `locker` may be set."
+        "description": "Five members: pairs would grow quadratically, so the rule is written as\n \"some member set, but not exactly one\"."
       },
       "oneof_rendering.RequiredComplianceRequest": {
         "type": "object",
-        "not": {
-          "anyOf": [
-            {
-              "required": [
-                "kyc",
-                "kyb"
-              ]
-            },
-            {
-              "not": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "kyc"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "kyb"
-                    ]
-                  }
-                ]
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kyb": {
+                "type": "string",
+                "title": "kyb"
               }
-            }
-          ]
-        },
+            },
+            "title": "kyb",
+            "required": [
+              "kyb"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kyc": {
+                "type": "string",
+                "title": "kyc"
+              }
+            },
+            "title": "kyc",
+            "required": [
+              "kyc"
+            ]
+          }
+        ],
+        "unevaluatedProperties": false,
         "properties": {
           "reference": {
             "type": "string",
             "title": "reference"
-          },
-          "kyc": {
-            "type": "string",
-            "title": "kyc"
-          },
-          "kyb": {
-            "type": "string",
-            "title": "kyb"
           }
         },
-        "title": "RequiredComplianceRequest",
-        "additionalProperties": false,
-        "description": "Exactly one of `kyc`, `kyb` must be set."
+        "title": "RequiredComplianceRequest"
       },
       "oneof_rendering.ScreeningRequest": {
         "type": "object",
-        "not": {
-          "anyOf": [
-            {
-              "required": [
-                "kyc",
-                "kyb"
-              ]
-            },
-            {
-              "required": [
-                "region",
-                "global"
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "global": {
+                    "type": "boolean",
+                    "title": "global"
+                  }
+                },
+                "title": "global"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "region": {
+                    "type": "string",
+                    "title": "region"
+                  }
+                },
+                "title": "region"
+              }
+            ],
+            "not": {
+              "allOf": [
+                {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "global"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "region"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "not": {
+                    "oneOf": [
+                      {
+                        "required": [
+                          "global"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "region"
+                        ]
+                      }
+                    ]
+                  }
+                }
               ]
             }
-          ]
-        },
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kyb": {
+                    "type": "string",
+                    "title": "kyb"
+                  }
+                },
+                "title": "kyb"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kyc": {
+                    "type": "string",
+                    "title": "kyc"
+                  }
+                },
+                "title": "kyc"
+              }
+            ],
+            "not": {
+              "allOf": [
+                {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "kyb"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "kyc"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "not": {
+                    "oneOf": [
+                      {
+                        "required": [
+                          "kyb"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "kyc"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "unevaluatedProperties": false,
         "properties": {
           "reference": {
             "type": "string",
             "title": "reference"
-          },
-          "kyc": {
-            "type": "string",
-            "title": "kyc"
-          },
-          "kyb": {
-            "type": "string",
-            "title": "kyb"
-          },
-          "region": {
-            "type": "string",
-            "title": "region"
-          },
-          "global": {
-            "type": "boolean",
-            "title": "global"
           }
         },
         "title": "ScreeningRequest",
-        "additionalProperties": false,
-        "description": "ScreeningRequest carries two oneof containers in a single message. Each\n container's at-most-one constraint must apply independently: one member from\n each may be set at the same time, two members of the same container may not.\n\nAt most one of `kyc`, `kyb` may be set.\n\nAt most one of `region`, `global` may be set."
+        "description": "ScreeningRequest carries two oneof containers in a single message. Each\n container's at-most-one constraint must apply independently: one member from\n each may be set at the same time, two members of the same container may not."
       }
     }
   },

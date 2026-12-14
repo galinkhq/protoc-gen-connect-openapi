@@ -22,6 +22,10 @@ func (*annotator) AnnotateField(opts options.Options, schema *base.Schema, desc 
 	return googleapi.SchemaWithPropertyAnnotations(opts, schema, desc)
 }
 
+func (*annotator) AnnotateOneof(opts options.Options, group *base.Schema, desc protoreflect.OneofDescriptor) *base.Schema {
+	return protovalidate.SchemaWithOneofAnnotations(opts, group, desc)
+}
+
 func (*annotator) AnnotateFieldReference(opts options.Options, parent *base.Schema, desc protoreflect.FieldDescriptor) *base.Schema {
 	return protovalidate.PopulateParentProperties(opts, parent, desc)
 }
