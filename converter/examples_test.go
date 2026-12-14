@@ -10,8 +10,10 @@ import (
 	"net/http"
 	"time"
 
-	"buf.build/gen/go/connectrpc/eliza/connectrpc/go/connectrpc/eliza/v1/elizav1connect"
-	"github.com/sudorandom/protoc-gen-connect-openapi/converter"
+	"buf.build/gen/go/connectrpc/eliza/connectrpc/go/v2/connectrpc/eliza/v1/elizav1connect"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	"connectrpc.com/protoc-gen-connect-openapi/converter"
 )
 
 var tmplElements = template.Must(template.New("name").Parse(`<!doctype html>
@@ -42,7 +44,9 @@ var tmplElements = template.Must(template.New("name").Parse(`<!doctype html>
 
 func ExampleGenerateSingle_withEndpoints() {
 	mux := http.NewServeMux()
-	mux.Handle(elizav1connect.NewElizaServiceHandler(&elizav1connect.UnimplementedElizaServiceHandler{}))
+	server := connect.NewServer()
+	elizav1connect.RegisterElizaServiceHandler(server, &elizav1connect.UnimplementedElizaServiceHandler{})
+	connecthttp.Mount(mux, server)
 	openapiBody, err := converter.GenerateSingle(
 		converter.WithGlobal(),
 		converter.WithContentTypes(
@@ -54,7 +58,7 @@ func ExampleGenerateSingle_withEndpoints() {
 openapi: 3.1.0
 info:
   title: OpenAPI Documentation of gRPC Services
-  description: This is documentation that was generated from [protoc-gen-connect-openapi](https://github.com/sudorandom/protoc-gen-connect-openapi).
+  description: This is documentation that was generated from [protoc-gen-connect-openapi](https://github.com/connectrpc/protoc-gen-connect-openapi).
 `)))
 	if err != nil {
 		log.Fatalf("err: %s", err)
@@ -97,7 +101,7 @@ func ExampleGenerateSingle() {
 openapi: 3.1.0
 info:
   title: OpenAPI Documentation of gRPC Services
-  description: This is documentation that was generated from [protoc-gen-connect-openapi](https://github.com/sudorandom/protoc-gen-connect-openapi).
+  description: This is documentation that was generated from [protoc-gen-connect-openapi](https://github.com/connectrpc/protoc-gen-connect-openapi).
 `)))
 	fmt.Println(string(openapiBody))
 }

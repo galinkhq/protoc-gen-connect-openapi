@@ -13,29 +13,31 @@ paths:
       parameters:
         - name: publicFilter
           in: query
-          description: The publicFilter query parameter.
           schema:
             type: string
             title: public_filter
         - name: internalFilter
           in: query
-          description: The internalFilter query parameter.
           schema:
             type: string
             title: internal_filter
         - name: previewFilter
           in: query
-          description: The previewFilter query parameter.
           schema:
             type: string
             title: preview_filter
         - name: nested.publicNested
           in: query
-          description: The nested.publicNested query parameter.
           schema:
             type: string
             title: public_nested
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -51,12 +53,17 @@ paths:
       parameters:
         - name: messageId
           in: path
-          description: The messageId path parameter.
           required: true
           schema:
             type: string
             title: message_id
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -72,30 +79,16 @@ paths:
       parameters:
         - name: messageId
           in: query
-          description: The messageId query parameter.
           schema:
             type: string
             title: message_id
       responses:
-        "200":
-          description: Success
+        default:
+          description: An unexpected error response.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/visibility.Message'
-  /v1/subjects:
-    post:
-      tags:
-        - visibility.VisibilityService
-      summary: CreateSubject
-      operationId: visibility.VisibilityService.CreateSubject
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/visibility.CreateSubjectRequest'
-        required: true
-      responses:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -104,30 +97,30 @@ paths:
                 $ref: '#/components/schemas/visibility.Message'
 components:
   schemas:
-    visibility.CreateSubjectRequest:
+    google.protobuf.Any:
       type: object
-      oneOf:
-        - type: object
-          properties:
-            kyb:
-              type: string
-              title: kyb
-          title: kyb
-          required:
-            - kyb
-        - type: object
-          properties:
-            kyc:
-              type: string
-              title: kyc
-          title: kyc
-          required:
-            - kyc
-      unevaluatedProperties: false
-      title: CreateSubjectRequest
-      description: |-
-        A required oneof with a member hidden by visibility: the exactly-one
-         constraint must only list the visible members.
+      properties:
+        '@type':
+          type: string
+          description: A URL/resource name that uniquely identifies the type of the serialized message.
+      additionalProperties: true
+      description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
+    google.rpc.Status:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          description: The status code, which should be an enum value of google.rpc.Code.
+        message:
+          type: string
+          description: A developer-facing error message.
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/google.protobuf.Any'
+          description: A list of messages that carry the error details.
+      description: The Status type defines a logical error model suitable for gRPC and REST APIs.
     visibility.GetMessageRequest:
       type: object
       properties:
@@ -149,9 +142,8 @@ components:
           type: string
           title: preview_filter
         nested:
-          allOf:
-            - $ref: '#/components/schemas/visibility.NestedFilter'
           title: nested
+          $ref: '#/components/schemas/visibility.NestedFilter'
       title: ListMessagesRequest
       additionalProperties: false
       description: Request whose fields are flattened into query parameters.

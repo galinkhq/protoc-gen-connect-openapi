@@ -28,9 +28,16 @@ service ComplianceService {
     };
   }
 
-  rpc CreateRequiredScreening(RequiredScreeningRequest) returns (google.protobuf.Empty) {
+  rpc CreateContact(ContactRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
-      post: "/required-screening"
+      post: "/contact"
+      body: "*"
+    };
+  }
+
+  rpc CreateDelivery(DeliveryRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/delivery"
       body: "*"
     };
   }
@@ -68,18 +75,23 @@ message ScreeningRequest {
   }
 }
 
-// RequiredScreeningRequest carries a required oneof next to a plain one, so
-// each group renders in its own allOf entry: exactly one subject member, at
-// most one scope member.
-message RequiredScreeningRequest {
-  string reference = 1;
-  oneof subject {
-    option (buf.validate.oneof).required = true;
-    string kyc = 2;
-    string kyb = 3;
+// Three members: the at-most-one rule is written as forbidden pairs.
+message ContactRequest {
+  oneof channel {
+    string email = 1;
+    string phone = 2;
+    string post = 3;
   }
-  oneof scope {
-    string region = 4;
-    bool global = 5;
+}
+
+// Five members: pairs would grow quadratically, so the rule is written as
+// "some member set, but not exactly one".
+message DeliveryRequest {
+  oneof method {
+    string courier = 1;
+    string drone = 2;
+    string mail = 3;
+    string pickup = 4;
+    string locker = 5;
   }
 }

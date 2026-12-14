@@ -18,7 +18,6 @@
           {
             "name": "accountId",
             "in": "path",
-            "description": "The accountId path parameter.",
             "required": true,
             "schema": {
               "type": "string",
@@ -36,12 +35,8 @@
                     "type": "object",
                     "properties": {
                       "profile": {
-                        "allOf": [
-                          {
-                            "$ref": "#/components/schemas/path_params.Profile"
-                          }
-                        ],
-                        "title": "profile"
+                        "title": "profile",
+                        "$ref": "#/components/schemas/path_params.Profile"
                       }
                     },
                     "title": "profile"
@@ -50,12 +45,8 @@
                     "type": "object",
                     "properties": {
                       "settings": {
-                        "allOf": [
-                          {
-                            "$ref": "#/components/schemas/path_params.Settings"
-                          }
-                        ],
-                        "title": "settings"
+                        "title": "settings",
+                        "$ref": "#/components/schemas/path_params.Settings"
                       }
                     },
                     "title": "settings"
@@ -103,6 +94,16 @@
           "required": true
         },
         "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Success",
             "content": {
@@ -127,7 +128,6 @@
           {
             "name": "snakeCase",
             "in": "path",
-            "description": "The snakeCase path parameter.",
             "required": true,
             "schema": {
               "type": "string",
@@ -154,6 +154,16 @@
           "required": true
         },
         "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Success",
             "content": {
@@ -178,7 +188,6 @@
           {
             "name": "revenue.value",
             "in": "query",
-            "description": "The revenue.value query parameter.",
             "schema": {
               "type": "string",
               "title": "value"
@@ -187,7 +196,6 @@
           {
             "name": "cost.value",
             "in": "query",
-            "description": "The cost.value query parameter.",
             "schema": {
               "type": "string",
               "title": "value"
@@ -195,6 +203,16 @@
           }
         ],
         "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Success",
             "content": {
@@ -220,7 +238,6 @@
           {
             "name": "id",
             "in": "path",
-            "description": "The id path parameter.",
             "required": true,
             "schema": {
               "type": "string",
@@ -238,12 +255,8 @@
                     "type": "object",
                     "properties": {
                       "profile": {
-                        "allOf": [
-                          {
-                            "$ref": "#/components/schemas/path_params.Profile"
-                          }
-                        ],
-                        "title": "profile"
+                        "title": "profile",
+                        "$ref": "#/components/schemas/path_params.Profile"
                       }
                     },
                     "title": "profile"
@@ -252,12 +265,8 @@
                     "type": "object",
                     "properties": {
                       "settings": {
-                        "allOf": [
-                          {
-                            "$ref": "#/components/schemas/path_params.Settings"
-                          }
-                        ],
-                        "title": "settings"
+                        "title": "settings",
+                        "$ref": "#/components/schemas/path_params.Settings"
                       }
                     },
                     "title": "settings"
@@ -312,6 +321,16 @@
           "required": true
         },
         "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Success",
             "content": {
@@ -336,7 +355,6 @@
           {
             "name": "left.name",
             "in": "query",
-            "description": "The left.name query parameter.",
             "schema": {
               "type": "string",
               "title": "name"
@@ -345,7 +363,6 @@
           {
             "name": "right.name",
             "in": "query",
-            "description": "The right.name query parameter.",
             "schema": {
               "type": "string",
               "title": "name"
@@ -353,6 +370,16 @@
           }
         ],
         "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Success",
             "content": {
@@ -395,6 +422,16 @@
           }
         ],
         "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Success",
             "content": {
@@ -433,9 +470,42 @@
         "title": "ListBooksResponse",
         "additionalProperties": false
       },
+      "google.protobuf.Any": {
+        "type": "object",
+        "properties": {
+          "@type": {
+            "type": "string",
+            "description": "A URL/resource name that uniquely identifies the type of the serialized message."
+          }
+        },
+        "additionalProperties": true,
+        "description": "Contains an arbitrary serialized message along with a @type that describes the type of the serialized message."
+      },
       "google.protobuf.Empty": {
         "type": "object",
         "description": "An empty JSON object."
+      },
+      "google.rpc.Status": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The status code, which should be an enum value of google.rpc.Code."
+          },
+          "message": {
+            "type": "string",
+            "description": "A developer-facing error message."
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/google.protobuf.Any"
+            },
+            "description": "A list of messages that carry the error details."
+          }
+        },
+        "description": "The Status type defines a logical error model suitable for gRPC and REST APIs."
       },
       "path_params.Money": {
         "type": "object",
@@ -456,12 +526,8 @@
             "title": "name"
           },
           "child": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/path_params.Node"
-              }
-            ],
-            "title": "child"
+            "title": "child",
+            "$ref": "#/components/schemas/path_params.Node"
           }
         },
         "title": "Node",
@@ -483,20 +549,12 @@
         "type": "object",
         "properties": {
           "revenue": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/path_params.Money"
-              }
-            ],
-            "title": "revenue"
+            "title": "revenue",
+            "$ref": "#/components/schemas/path_params.Money"
           },
           "cost": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/path_params.Money"
-              }
-            ],
-            "title": "cost"
+            "title": "cost",
+            "$ref": "#/components/schemas/path_params.Money"
           }
         },
         "title": "QuoteRequest",
@@ -536,20 +594,12 @@
         "type": "object",
         "properties": {
           "left": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/path_params.Node"
-              }
-            ],
-            "title": "left"
+            "title": "left",
+            "$ref": "#/components/schemas/path_params.Node"
           },
           "right": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/path_params.Node"
-              }
-            ],
-            "title": "right"
+            "title": "right",
+            "$ref": "#/components/schemas/path_params.Node"
           }
         },
         "title": "TreeRequest",
@@ -562,12 +612,8 @@
             "type": "object",
             "properties": {
               "profile": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/path_params.Profile"
-                  }
-                ],
-                "title": "profile"
+                "title": "profile",
+                "$ref": "#/components/schemas/path_params.Profile"
               }
             },
             "title": "profile"
@@ -576,12 +622,8 @@
             "type": "object",
             "properties": {
               "settings": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/path_params.Settings"
-                  }
-                ],
-                "title": "settings"
+                "title": "settings",
+                "$ref": "#/components/schemas/path_params.Settings"
               }
             },
             "title": "settings"
@@ -645,12 +687,8 @@
             "type": "object",
             "properties": {
               "profile": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/path_params.Profile"
-                  }
-                ],
-                "title": "profile"
+                "title": "profile",
+                "$ref": "#/components/schemas/path_params.Profile"
               }
             },
             "title": "profile"
@@ -659,12 +697,8 @@
             "type": "object",
             "properties": {
               "settings": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/path_params.Settings"
-                  }
-                ],
-                "title": "settings"
+                "title": "settings",
+                "$ref": "#/components/schemas/path_params.Settings"
               }
             },
             "title": "settings"

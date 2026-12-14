@@ -24,6 +24,98 @@
           "required": true
         },
         "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.protobuf.Empty"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contact": {
+      "post": {
+        "tags": [
+          "oneof_rendering.ComplianceService"
+        ],
+        "summary": "CreateContact",
+        "operationId": "oneof_rendering.ComplianceService.CreateContact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/oneof_rendering.ContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.protobuf.Empty"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/delivery": {
+      "post": {
+        "tags": [
+          "oneof_rendering.ComplianceService"
+        ],
+        "summary": "CreateDelivery",
+        "operationId": "oneof_rendering.ComplianceService.CreateDelivery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/oneof_rendering.DeliveryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Success",
             "content": {
@@ -55,37 +147,16 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "Success",
+          "default": {
+            "description": "An unexpected error response.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/google.protobuf.Empty"
+                  "$ref": "#/components/schemas/google.rpc.Status"
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/required-screening": {
-      "post": {
-        "tags": [
-          "oneof_rendering.ComplianceService"
-        ],
-        "summary": "CreateRequiredScreening",
-        "operationId": "oneof_rendering.ComplianceService.CreateRequiredScreening",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/oneof_rendering.RequiredScreeningRequest"
-              }
-            }
           },
-          "required": true
-        },
-        "responses": {
           "200": {
             "description": "Success",
             "content": {
@@ -117,6 +188,16 @@
           "required": true
         },
         "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Success",
             "content": {
@@ -133,9 +214,42 @@
   },
   "components": {
     "schemas": {
+      "google.protobuf.Any": {
+        "type": "object",
+        "properties": {
+          "@type": {
+            "type": "string",
+            "description": "A URL/resource name that uniquely identifies the type of the serialized message."
+          }
+        },
+        "additionalProperties": true,
+        "description": "Contains an arbitrary serialized message along with a @type that describes the type of the serialized message."
+      },
       "google.protobuf.Empty": {
         "type": "object",
         "description": "An empty JSON object."
+      },
+      "google.rpc.Status": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The status code, which should be an enum value of google.rpc.Code."
+          },
+          "message": {
+            "type": "string",
+            "description": "A developer-facing error message."
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/google.protobuf.Any"
+            },
+            "description": "A list of messages that carry the error details."
+          }
+        },
+        "description": "The Status type defines a logical error model suitable for gRPC and REST APIs."
       },
       "oneof_rendering.ComplianceRequest": {
         "type": "object",
@@ -204,6 +318,210 @@
         },
         "title": "ComplianceRequest"
       },
+      "oneof_rendering.ContactRequest": {
+        "type": "object",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "title": "email"
+              }
+            },
+            "title": "email"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "phone": {
+                "type": "string",
+                "title": "phone"
+              }
+            },
+            "title": "phone"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "post": {
+                "type": "string",
+                "title": "post"
+              }
+            },
+            "title": "post"
+          }
+        ],
+        "unevaluatedProperties": false,
+        "not": {
+          "allOf": [
+            {
+              "anyOf": [
+                {
+                  "required": [
+                    "email"
+                  ]
+                },
+                {
+                  "required": [
+                    "phone"
+                  ]
+                },
+                {
+                  "required": [
+                    "post"
+                  ]
+                }
+              ]
+            },
+            {
+              "not": {
+                "oneOf": [
+                  {
+                    "required": [
+                      "email"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "phone"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "post"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "title": "ContactRequest",
+        "description": "Three members: the at-most-one rule is written as forbidden pairs."
+      },
+      "oneof_rendering.DeliveryRequest": {
+        "type": "object",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "courier": {
+                "type": "string",
+                "title": "courier"
+              }
+            },
+            "title": "courier"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "drone": {
+                "type": "string",
+                "title": "drone"
+              }
+            },
+            "title": "drone"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "locker": {
+                "type": "string",
+                "title": "locker"
+              }
+            },
+            "title": "locker"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mail": {
+                "type": "string",
+                "title": "mail"
+              }
+            },
+            "title": "mail"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "pickup": {
+                "type": "string",
+                "title": "pickup"
+              }
+            },
+            "title": "pickup"
+          }
+        ],
+        "unevaluatedProperties": false,
+        "not": {
+          "allOf": [
+            {
+              "anyOf": [
+                {
+                  "required": [
+                    "courier"
+                  ]
+                },
+                {
+                  "required": [
+                    "drone"
+                  ]
+                },
+                {
+                  "required": [
+                    "locker"
+                  ]
+                },
+                {
+                  "required": [
+                    "mail"
+                  ]
+                },
+                {
+                  "required": [
+                    "pickup"
+                  ]
+                }
+              ]
+            },
+            {
+              "not": {
+                "oneOf": [
+                  {
+                    "required": [
+                      "courier"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "drone"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "locker"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "mail"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "pickup"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "title": "DeliveryRequest",
+        "description": "Five members: pairs would grow quadratically, so the rule is written as\n \"some member set, but not exactly one\"."
+      },
       "oneof_rendering.RequiredComplianceRequest": {
         "type": "object",
         "oneOf": [
@@ -242,108 +560,6 @@
           }
         },
         "title": "RequiredComplianceRequest"
-      },
-      "oneof_rendering.RequiredScreeningRequest": {
-        "type": "object",
-        "allOf": [
-          {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "global": {
-                    "type": "boolean",
-                    "title": "global"
-                  }
-                },
-                "title": "global"
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "region": {
-                    "type": "string",
-                    "title": "region"
-                  }
-                },
-                "title": "region"
-              }
-            ],
-            "not": {
-              "allOf": [
-                {
-                  "anyOf": [
-                    {
-                      "required": [
-                        "global"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "region"
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "not": {
-                    "oneOf": [
-                      {
-                        "required": [
-                          "global"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "region"
-                        ]
-                      }
-                    ]
-                  }
-                }
-              ]
-            }
-          },
-          {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "kyb": {
-                    "type": "string",
-                    "title": "kyb"
-                  }
-                },
-                "title": "kyb",
-                "required": [
-                  "kyb"
-                ]
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "kyc": {
-                    "type": "string",
-                    "title": "kyc"
-                  }
-                },
-                "title": "kyc",
-                "required": [
-                  "kyc"
-                ]
-              }
-            ]
-          }
-        ],
-        "unevaluatedProperties": false,
-        "properties": {
-          "reference": {
-            "type": "string",
-            "title": "reference"
-          }
-        },
-        "title": "RequiredScreeningRequest",
-        "description": "RequiredScreeningRequest carries a required oneof next to a plain one, so\n each group renders in its own allOf entry: exactly one subject member, at\n most one scope member."
       },
       "oneof_rendering.ScreeningRequest": {
         "type": "object",

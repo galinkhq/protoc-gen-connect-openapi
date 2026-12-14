@@ -2,11 +2,10 @@ syntax = "proto3";
 
 package visibility;
 
-import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
 import "google/api/visibility.proto";
 
-option go_package = "github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/testdata/visibility";
+option go_package = "connectrpc.com/protoc-gen-connect-openapi/internal/converter/testdata/visibility";
 
 service VisibilityService {
   rpc GetMessage(GetMessageRequest) returns (Message) {
@@ -17,11 +16,10 @@ service VisibilityService {
     option (google.api.http) = {get: "/v1/messages"};
   }
 
-  rpc CreateSubject(CreateSubjectRequest) returns (Message) {
-    option (google.api.http) = {
-      post: "/v1/subjects"
-      body: "*"
-    };
+  // The method is visible but its response type isn't, so the method is
+  // hidden as well rather than referencing a schema that isn't emitted.
+  rpc GetExternalThing(GetMessageRequest) returns (ExternalThing) {
+    option (google.api.http) = {get: "/v1/external-things"};
   }
 }
 
@@ -55,17 +53,6 @@ message ListMessagesRequest {
   NestedFilter nested = 5;
 }
 
-// A required oneof with a member hidden by visibility: the exactly-one
-// constraint must only list the visible members.
-message CreateSubjectRequest {
-  oneof subject {
-    option (buf.validate.oneof).required = true;
-    string kyc = 1;
-    string kyb = 2;
-    string external_ref = 3 [(google.api.field_visibility).restriction = "EXTERNAL"];
-  }
-}
-
 message NestedFilter {
   string public_nested = 1;
   string external_nested = 2 [(google.api.field_visibility).restriction = "EXTERNAL"];
@@ -78,4 +65,15 @@ message Message {
   string another_public_field = 4;
   // Field with comma-separated multi-restriction: visible to INTERNAL or EXTERNAL.
   string multi_restricted_field = 5 [(google.api.field_visibility).restriction = "INTERNAL,EXTERNAL"];
+  // Hidden field: with trim-unused-types its type must not be emitted.
+  ExternalDetail external_detail = 6 [(google.api.field_visibility).restriction = "EXTERNAL"];
+}
+
+message ExternalDetail {
+  string secret = 1;
+}
+
+message ExternalThing {
+  option (google.api.message_visibility).restriction = "EXTERNAL";
+  string name = 1;
 }

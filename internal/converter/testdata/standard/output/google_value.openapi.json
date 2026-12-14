@@ -27,6 +27,16 @@
           }
         ],
         "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Success",
             "content": {
@@ -309,6 +319,17 @@
         "additionalProperties": true,
         "description": "Contains an arbitrary serialized message along with a @type that describes the type of the serialized message, with an additional debug field for ConnectRPC error details."
       },
+      "google.protobuf.Any": {
+        "type": "object",
+        "properties": {
+          "@type": {
+            "type": "string",
+            "description": "A URL/resource name that uniquely identifies the type of the serialized message."
+          }
+        },
+        "additionalProperties": true,
+        "description": "Contains an arbitrary serialized message along with a @type that describes the type of the serialized message."
+      },
       "google.protobuf.Empty": {
         "type": "object",
         "description": "An empty JSON object."
@@ -320,6 +341,9 @@
           },
           {
             "type": "number"
+          },
+          {
+            "type": "null"
           }
         ],
         "description": "A signed 64-bit integer encoded as a decimal string. Input may also be a JSON number or `null`."
@@ -332,18 +356,15 @@
         "description": "A JSON array whose elements may be any JSON value."
       },
       "google.protobuf.NullValue": {
-        "type": "string",
+        "type": "null",
         "title": "NullValue",
-        "enum": [
-          "NULL_VALUE"
-        ],
-        "description": "`NullValue` is a singleton enumeration to represent the null value for the\n `Value` type union.\n\n The JSON representation for `NullValue` is JSON `null`.",
-        "x-enumDescriptions": {
-          "NULL_VALUE": "Null value."
-        }
+        "description": "The JSON `null` value."
       },
       "google.protobuf.StringValue": {
-        "type": "string",
+        "type": [
+          "string",
+          "null"
+        ],
         "description": "A string value; `null` is also accepted."
       },
       "google.protobuf.Struct": {
@@ -377,32 +398,42 @@
         ],
         "description": "Any JSON value: `null`, number, string, boolean, array, or object."
       },
+      "google.rpc.Status": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The status code, which should be an enum value of google.rpc.Code."
+          },
+          "message": {
+            "type": "string",
+            "description": "A developer-facing error message."
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/google.protobuf.Any"
+            },
+            "description": "A list of messages that carry the error details."
+          }
+        },
+        "description": "The Status type defines a logical error model suitable for gRPC and REST APIs."
+      },
       "samples.GoogleValue": {
         "type": "object",
         "properties": {
           "arg": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/google.protobuf.Value"
-              }
-            ],
-            "title": "arg"
+            "title": "arg",
+            "$ref": "#/components/schemas/google.protobuf.Value"
           },
           "someList": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/google.protobuf.ListValue"
-              }
-            ],
-            "title": "some_list"
+            "title": "some_list",
+            "$ref": "#/components/schemas/google.protobuf.ListValue"
           },
           "someStruct": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/google.protobuf.Struct"
-              }
-            ],
-            "title": "some_struct"
+            "title": "some_struct",
+            "$ref": "#/components/schemas/google.protobuf.Struct"
           }
         },
         "title": "GoogleValue",
@@ -412,12 +443,8 @@
         "type": "object",
         "properties": {
           "items": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/google.protobuf.ListValue"
-              }
-            ],
-            "title": "items"
+            "title": "items",
+            "$ref": "#/components/schemas/google.protobuf.ListValue"
           }
         },
         "title": "ListValueQueryRequest",

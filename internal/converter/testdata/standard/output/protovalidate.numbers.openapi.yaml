@@ -42,11 +42,17 @@ components:
       type: object
       properties:
         val:
-          type: number
+          oneOf:
+            - type: number
+              format: double
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
           examples:
-            - "0"
+            - 0
           title: val
-          format: double
       title: DoubleExample
       additionalProperties: false
     buf.validate.conformance.cases.DoubleFinite:
@@ -121,14 +127,15 @@ components:
           title: val
           format: double
           enum:
-            - "4.56"
-            - "7.89"
+            - 4.56
+            - 7.89
       title: DoubleIn
       additionalProperties: false
     buf.validate.conformance.cases.DoubleIncorrectType:
       type: object
       properties:
         val:
+          exclusiveMinimum: 0
           type: number
           title: val
           format: double
@@ -158,18 +165,30 @@ components:
       type: object
       properties:
         val:
-          type: number
+          oneOf:
+            - type: number
+              format: double
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
           title: val
-          format: double
       title: DoubleNone
       additionalProperties: false
     buf.validate.conformance.cases.DoubleNotFinite:
       type: object
       properties:
         val:
-          type: number
+          oneOf:
+            - type: number
+              format: double
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
           title: val
-          format: double
           description: |
             double.finite = false
       title: DoubleNotFinite
@@ -182,7 +201,7 @@ components:
           not:
             type: number
             enum:
-              - "0"
+              - 0
           title: val
           format: double
       title: DoubleNotIn
@@ -222,7 +241,7 @@ components:
         val:
           type: integer
           examples:
-            - "0"
+            - 0
           title: val
       title: Fixed32Example
       additionalProperties: false
@@ -281,14 +300,15 @@ components:
           type: integer
           title: val
           enum:
-            - "2"
-            - "3"
+            - 2
+            - 3
       title: Fixed32In
       additionalProperties: false
     buf.validate.conformance.cases.Fixed32IncorrectType:
       type: object
       properties:
         val:
+          exclusiveMinimum: 0
           type: integer
           title: val
       title: Fixed32IncorrectType
@@ -327,7 +347,7 @@ components:
           not:
             type: integer
             enum:
-              - "0"
+              - 0
           title: val
       title: Fixed32NotIn
       additionalProperties: false
@@ -338,7 +358,7 @@ components:
           type: string
           title: val
           format: int64
-          const: 1
+          const: "1"
       title: Fixed64Const
       additionalProperties: false
     buf.validate.conformance.cases.Fixed64ExGTELTE:
@@ -347,20 +367,22 @@ components:
         val:
           type: string
           title: val
-          maximum: 128
-          minimum: 256
           format: int64
+          description: |
+            fixed64.lte = 128
+            fixed64.gte = 256
       title: Fixed64ExGTELTE
       additionalProperties: false
     buf.validate.conformance.cases.Fixed64ExLTGT:
       type: object
       properties:
         val:
-          exclusiveMaximum: 5
-          exclusiveMinimum: 10
           type: string
           title: val
           format: int64
+          description: |
+            fixed64.lt = 5
+            fixed64.gt = 10
       title: Fixed64ExLTGT
       additionalProperties: false
     buf.validate.conformance.cases.Fixed64Example:
@@ -378,10 +400,11 @@ components:
       type: object
       properties:
         val:
-          exclusiveMinimum: 16
           type: string
           title: val
           format: int64
+          description: |
+            fixed64.gt = 16
       title: Fixed64GT
       additionalProperties: false
     buf.validate.conformance.cases.Fixed64GTE:
@@ -390,8 +413,9 @@ components:
         val:
           type: string
           title: val
-          minimum: 8
           format: int64
+          description: |
+            fixed64.gte = 8
       title: Fixed64GTE
       additionalProperties: false
     buf.validate.conformance.cases.Fixed64GTELTE:
@@ -400,20 +424,22 @@ components:
         val:
           type: string
           title: val
-          maximum: 256
-          minimum: 128
           format: int64
+          description: |
+            fixed64.lte = 256
+            fixed64.gte = 128
       title: Fixed64GTELTE
       additionalProperties: false
     buf.validate.conformance.cases.Fixed64GTLT:
       type: object
       properties:
         val:
-          exclusiveMaximum: 10
-          exclusiveMinimum: 5
           type: string
           title: val
           format: int64
+          description: |
+            fixed64.lt = 10
+            fixed64.gt = 5
       title: Fixed64GTLT
       additionalProperties: false
     buf.validate.conformance.cases.Fixed64Ignore:
@@ -422,9 +448,10 @@ components:
         val:
           type: string
           title: val
-          maximum: 256
-          minimum: 128
           format: int64
+          description: |
+            fixed64.lte = 256
+            fixed64.gte = 128
       title: Fixed64Ignore
       additionalProperties: false
     buf.validate.conformance.cases.Fixed64In:
@@ -443,6 +470,7 @@ components:
       type: object
       properties:
         val:
+          exclusiveMinimum: 0
           type: string
           title: val
           format: int64
@@ -452,10 +480,11 @@ components:
       type: object
       properties:
         val:
-          exclusiveMaximum: 5
           type: string
           title: val
           format: int64
+          description: |
+            fixed64.lt = 5
       title: Fixed64LT
       additionalProperties: false
     buf.validate.conformance.cases.Fixed64LTE:
@@ -464,8 +493,9 @@ components:
         val:
           type: string
           title: val
-          maximum: 64
           format: int64
+          description: |
+            fixed64.lte = 64
       title: Fixed64LTE
       additionalProperties: false
     buf.validate.conformance.cases.Fixed64None:
@@ -506,6 +536,8 @@ components:
         val:
           type: number
           title: val
+          maximum: 128
+          minimum: 256
           format: float
       title: FloatExGTELTE
       additionalProperties: false
@@ -513,6 +545,8 @@ components:
       type: object
       properties:
         val:
+          exclusiveMaximum: 0
+          exclusiveMinimum: 10
           type: number
           title: val
           format: float
@@ -522,11 +556,17 @@ components:
       type: object
       properties:
         val:
-          type: number
+          oneOf:
+            - type: number
+              format: float
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
           examples:
-            - "8"
+            - 8
           title: val
-          format: float
       title: FloatExample
       additionalProperties: false
     buf.validate.conformance.cases.FloatFinite:
@@ -544,6 +584,7 @@ components:
       type: object
       properties:
         val:
+          exclusiveMinimum: 16
           type: number
           title: val
           format: float
@@ -555,6 +596,7 @@ components:
         val:
           type: number
           title: val
+          minimum: 8
           format: float
       title: FloatGTE
       additionalProperties: false
@@ -564,6 +606,8 @@ components:
         val:
           type: number
           title: val
+          maximum: 256
+          minimum: 128
           format: float
       title: FloatGTELTE
       additionalProperties: false
@@ -571,6 +615,8 @@ components:
       type: object
       properties:
         val:
+          exclusiveMaximum: 10
+          exclusiveMinimum: 0
           type: number
           title: val
           format: float
@@ -582,6 +628,8 @@ components:
         val:
           type: number
           title: val
+          maximum: 256
+          minimum: 128
           format: float
       title: FloatIgnore
       additionalProperties: false
@@ -592,6 +640,9 @@ components:
           type: number
           title: val
           format: float
+          enum:
+            - 4.56
+            - 7.89
       title: FloatIn
       additionalProperties: false
     buf.validate.conformance.cases.FloatIncorrectType:
@@ -608,6 +659,7 @@ components:
       type: object
       properties:
         val:
+          exclusiveMaximum: 0
           type: number
           title: val
           format: float
@@ -619,6 +671,7 @@ components:
         val:
           type: number
           title: val
+          maximum: 64
           format: float
       title: FloatLTE
       additionalProperties: false
@@ -626,18 +679,30 @@ components:
       type: object
       properties:
         val:
-          type: number
+          oneOf:
+            - type: number
+              format: float
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
           title: val
-          format: float
       title: FloatNone
       additionalProperties: false
     buf.validate.conformance.cases.FloatNotFinite:
       type: object
       properties:
         val:
-          type: number
+          oneOf:
+            - type: number
+              format: float
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
           title: val
-          format: float
           description: |
             float.finite = false
       title: FloatNotFinite
@@ -650,7 +715,7 @@ components:
           not:
             type: number
             enum:
-              - "0"
+              - 0
           title: val
           format: float
       title: FloatNotIn
@@ -767,6 +832,7 @@ components:
       type: object
       properties:
         val:
+          exclusiveMinimum: 0
           type: integer
           title: val
           format: int32
@@ -818,70 +884,78 @@ components:
       type: object
       properties:
         ltPos:
-          exclusiveMaximum: 5.444333222e+09
           type: string
           title: lt_pos
           format: int64
-          description: Intentionally choose limits that are outside the range of both signed and unsigned 32-bit integers.
+          description: |
+            Intentionally choose limits that are outside the range of both signed and unsigned 32-bit integers.
+            int64.lt = 5444333222
         ltNeg:
-          exclusiveMaximum: -5.444333222e+09
           type: string
           title: lt_neg
           format: int64
+          description: |
+            int64.lt = -5444333222
         gtPos:
-          exclusiveMinimum: 5.444333222e+09
           type: string
           title: gt_pos
           format: int64
+          description: |
+            int64.gt = 5444333222
         gtNeg:
-          exclusiveMinimum: -5.444333222e+09
           type: string
           title: gt_neg
           format: int64
+          description: |
+            int64.gt = -5444333222
         ltePos:
           type: string
           title: lte_pos
-          maximum: 5444333222
           format: int64
+          description: |
+            int64.lte = 5444333222
         lteNeg:
           type: string
           title: lte_neg
-          maximum: -5444333222
           format: int64
+          description: |
+            int64.lte = -5444333222
         gtePos:
           type: string
           title: gte_pos
-          minimum: 5444333222
           format: int64
+          description: |
+            int64.gte = 5444333222
         gteNeg:
           type: string
           title: gte_neg
-          minimum: -5444333222
           format: int64
+          description: |
+            int64.gte = -5444333222
         constantPos:
           type: string
           title: constant_pos
           format: int64
-          const: 5444333222
+          const: "5444333222"
         constantNeg:
           type: string
           title: constant_neg
           format: int64
-          const: -5444333222
+          const: "-5444333222"
         in:
           type: string
           title: in
           format: int64
           enum:
-            - 5444333222
-            - -5444333222
+            - "5444333222"
+            - "-5444333222"
         notin:
           type: string
           not:
             type: string
             enum:
-              - 5444333222
-              - -5444333222
+              - "5444333222"
+              - "-5444333222"
           title: notin
           format: int64
       title: Int64BigConstraints
@@ -893,7 +967,7 @@ components:
           type: string
           title: val
           format: int64
-          const: 1
+          const: "1"
       title: Int64Const
       additionalProperties: false
     buf.validate.conformance.cases.Int64ExGTELTE:
@@ -902,20 +976,22 @@ components:
         val:
           type: string
           title: val
-          maximum: 128
-          minimum: 256
           format: int64
+          description: |
+            int64.lte = 128
+            int64.gte = 256
       title: Int64ExGTELTE
       additionalProperties: false
     buf.validate.conformance.cases.Int64ExLTGT:
       type: object
       properties:
         val:
-          exclusiveMaximum: 0
-          exclusiveMinimum: 10
           type: string
           title: val
           format: int64
+          description: |
+            int64.lt = 0
+            int64.gt = 10
       title: Int64ExLTGT
       additionalProperties: false
     buf.validate.conformance.cases.Int64Example:
@@ -924,7 +1000,7 @@ components:
         val:
           type: string
           examples:
-            - 10
+            - "10"
           title: val
           format: int64
       title: Int64Example
@@ -933,10 +1009,11 @@ components:
       type: object
       properties:
         val:
-          exclusiveMinimum: 16
           type: string
           title: val
           format: int64
+          description: |
+            int64.gt = 16
       title: Int64GT
       additionalProperties: false
     buf.validate.conformance.cases.Int64GTE:
@@ -945,8 +1022,9 @@ components:
         val:
           type: string
           title: val
-          minimum: 8
           format: int64
+          description: |
+            int64.gte = 8
       title: Int64GTE
       additionalProperties: false
     buf.validate.conformance.cases.Int64GTELTE:
@@ -955,20 +1033,22 @@ components:
         val:
           type: string
           title: val
-          maximum: 256
-          minimum: 128
           format: int64
+          description: |
+            int64.lte = 256
+            int64.gte = 128
       title: Int64GTELTE
       additionalProperties: false
     buf.validate.conformance.cases.Int64GTLT:
       type: object
       properties:
         val:
-          exclusiveMaximum: 10
-          exclusiveMinimum: 0
           type: string
           title: val
           format: int64
+          description: |
+            int64.lt = 10
+            int64.gt = 0
       title: Int64GTLT
       additionalProperties: false
     buf.validate.conformance.cases.Int64Ignore:
@@ -977,9 +1057,10 @@ components:
         val:
           type: string
           title: val
-          maximum: 256
-          minimum: 128
           format: int64
+          description: |
+            int64.lte = 256
+            int64.gte = 128
       title: Int64Ignore
       additionalProperties: false
     buf.validate.conformance.cases.Int64In:
@@ -990,14 +1071,15 @@ components:
           title: val
           format: int64
           enum:
-            - 2
-            - 3
+            - "2"
+            - "3"
       title: Int64In
       additionalProperties: false
     buf.validate.conformance.cases.Int64IncorrectType:
       type: object
       properties:
         val:
+          exclusiveMinimum: 0
           type: string
           title: val
           format: int64
@@ -1007,10 +1089,11 @@ components:
       type: object
       properties:
         val:
-          exclusiveMaximum: 0
           type: string
           title: val
           format: int64
+          description: |
+            int64.lt = 0
       title: Int64LT
       additionalProperties: false
     buf.validate.conformance.cases.Int64LTE:
@@ -1019,8 +1102,9 @@ components:
         val:
           type: string
           title: val
-          maximum: 64
           format: int64
+          description: |
+            int64.lte = 64
       title: Int64LTE
       additionalProperties: false
     buf.validate.conformance.cases.Int64LTEOptional:
@@ -1031,8 +1115,9 @@ components:
             - string
             - "null"
           title: val
-          maximum: 64
           format: int64
+          description: |
+            int64.lte = 64
       title: Int64LTEOptional
       additionalProperties: false
     buf.validate.conformance.cases.Int64None:
@@ -1052,7 +1137,7 @@ components:
           not:
             type: string
             enum:
-              - 0
+              - "0"
           title: val
           format: int64
       title: Int64NotIn
@@ -1169,6 +1254,7 @@ components:
       type: object
       properties:
         val:
+          exclusiveMinimum: 0
           type: integer
           title: val
           format: int32
@@ -1223,7 +1309,7 @@ components:
           type: string
           title: val
           format: int64
-          const: 1
+          const: "1"
       title: SFixed64Const
       additionalProperties: false
     buf.validate.conformance.cases.SFixed64ExGTELTE:
@@ -1232,20 +1318,22 @@ components:
         val:
           type: string
           title: val
-          maximum: 128
-          minimum: 256
           format: int64
+          description: |
+            sfixed64.lte = 128
+            sfixed64.gte = 256
       title: SFixed64ExGTELTE
       additionalProperties: false
     buf.validate.conformance.cases.SFixed64ExLTGT:
       type: object
       properties:
         val:
-          exclusiveMaximum: 0
-          exclusiveMinimum: 10
           type: string
           title: val
           format: int64
+          description: |
+            sfixed64.lt = 0
+            sfixed64.gt = 10
       title: SFixed64ExLTGT
       additionalProperties: false
     buf.validate.conformance.cases.SFixed64Example:
@@ -1254,7 +1342,7 @@ components:
         val:
           type: string
           examples:
-            - 0
+            - "0"
           title: val
           format: int64
       title: SFixed64Example
@@ -1263,10 +1351,11 @@ components:
       type: object
       properties:
         val:
-          exclusiveMinimum: 16
           type: string
           title: val
           format: int64
+          description: |
+            sfixed64.gt = 16
       title: SFixed64GT
       additionalProperties: false
     buf.validate.conformance.cases.SFixed64GTE:
@@ -1275,8 +1364,9 @@ components:
         val:
           type: string
           title: val
-          minimum: 8
           format: int64
+          description: |
+            sfixed64.gte = 8
       title: SFixed64GTE
       additionalProperties: false
     buf.validate.conformance.cases.SFixed64GTELTE:
@@ -1285,20 +1375,22 @@ components:
         val:
           type: string
           title: val
-          maximum: 256
-          minimum: 128
           format: int64
+          description: |
+            sfixed64.lte = 256
+            sfixed64.gte = 128
       title: SFixed64GTELTE
       additionalProperties: false
     buf.validate.conformance.cases.SFixed64GTLT:
       type: object
       properties:
         val:
-          exclusiveMaximum: 10
-          exclusiveMinimum: 0
           type: string
           title: val
           format: int64
+          description: |
+            sfixed64.lt = 10
+            sfixed64.gt = 0
       title: SFixed64GTLT
       additionalProperties: false
     buf.validate.conformance.cases.SFixed64Ignore:
@@ -1307,9 +1399,10 @@ components:
         val:
           type: string
           title: val
-          maximum: 256
-          minimum: 128
           format: int64
+          description: |
+            sfixed64.lte = 256
+            sfixed64.gte = 128
       title: SFixed64Ignore
       additionalProperties: false
     buf.validate.conformance.cases.SFixed64In:
@@ -1320,14 +1413,15 @@ components:
           title: val
           format: int64
           enum:
-            - 2
-            - 3
+            - "2"
+            - "3"
       title: SFixed64In
       additionalProperties: false
     buf.validate.conformance.cases.SFixed64IncorrectType:
       type: object
       properties:
         val:
+          exclusiveMinimum: 0
           type: string
           title: val
           format: int64
@@ -1337,10 +1431,11 @@ components:
       type: object
       properties:
         val:
-          exclusiveMaximum: 0
           type: string
           title: val
           format: int64
+          description: |
+            sfixed64.lt = 0
       title: SFixed64LT
       additionalProperties: false
     buf.validate.conformance.cases.SFixed64LTE:
@@ -1349,8 +1444,9 @@ components:
         val:
           type: string
           title: val
-          maximum: 64
           format: int64
+          description: |
+            sfixed64.lte = 64
       title: SFixed64LTE
       additionalProperties: false
     buf.validate.conformance.cases.SFixed64None:
@@ -1370,7 +1466,7 @@ components:
           not:
             type: string
             enum:
-              - 0
+              - "0"
           title: val
           format: int64
       title: SFixed64NotIn
@@ -1487,6 +1583,7 @@ components:
       type: object
       properties:
         val:
+          exclusiveMinimum: 0
           type: integer
           title: val
           format: int32
@@ -1541,7 +1638,7 @@ components:
           type: string
           title: val
           format: int64
-          const: 1
+          const: "1"
       title: SInt64Const
       additionalProperties: false
     buf.validate.conformance.cases.SInt64ExGTELTE:
@@ -1550,20 +1647,22 @@ components:
         val:
           type: string
           title: val
-          maximum: 128
-          minimum: 256
           format: int64
+          description: |
+            sint64.lte = 128
+            sint64.gte = 256
       title: SInt64ExGTELTE
       additionalProperties: false
     buf.validate.conformance.cases.SInt64ExLTGT:
       type: object
       properties:
         val:
-          exclusiveMaximum: 0
-          exclusiveMinimum: 10
           type: string
           title: val
           format: int64
+          description: |
+            sint64.lt = 0
+            sint64.gt = 10
       title: SInt64ExLTGT
       additionalProperties: false
     buf.validate.conformance.cases.SInt64Example:
@@ -1572,7 +1671,7 @@ components:
         val:
           type: string
           examples:
-            - 0
+            - "0"
           title: val
           format: int64
       title: SInt64Example
@@ -1581,10 +1680,11 @@ components:
       type: object
       properties:
         val:
-          exclusiveMinimum: 16
           type: string
           title: val
           format: int64
+          description: |
+            sint64.gt = 16
       title: SInt64GT
       additionalProperties: false
     buf.validate.conformance.cases.SInt64GTE:
@@ -1593,8 +1693,9 @@ components:
         val:
           type: string
           title: val
-          minimum: 8
           format: int64
+          description: |
+            sint64.gte = 8
       title: SInt64GTE
       additionalProperties: false
     buf.validate.conformance.cases.SInt64GTELTE:
@@ -1603,20 +1704,22 @@ components:
         val:
           type: string
           title: val
-          maximum: 256
-          minimum: 128
           format: int64
+          description: |
+            sint64.lte = 256
+            sint64.gte = 128
       title: SInt64GTELTE
       additionalProperties: false
     buf.validate.conformance.cases.SInt64GTLT:
       type: object
       properties:
         val:
-          exclusiveMaximum: 10
-          exclusiveMinimum: 0
           type: string
           title: val
           format: int64
+          description: |
+            sint64.lt = 10
+            sint64.gt = 0
       title: SInt64GTLT
       additionalProperties: false
     buf.validate.conformance.cases.SInt64Ignore:
@@ -1625,9 +1728,10 @@ components:
         val:
           type: string
           title: val
-          maximum: 256
-          minimum: 128
           format: int64
+          description: |
+            sint64.lte = 256
+            sint64.gte = 128
       title: SInt64Ignore
       additionalProperties: false
     buf.validate.conformance.cases.SInt64In:
@@ -1638,14 +1742,15 @@ components:
           title: val
           format: int64
           enum:
-            - 2
-            - 3
+            - "2"
+            - "3"
       title: SInt64In
       additionalProperties: false
     buf.validate.conformance.cases.SInt64IncorrectType:
       type: object
       properties:
         val:
+          exclusiveMinimum: 0
           type: string
           title: val
           format: int64
@@ -1655,10 +1760,11 @@ components:
       type: object
       properties:
         val:
-          exclusiveMaximum: 0
           type: string
           title: val
           format: int64
+          description: |
+            sint64.lt = 0
       title: SInt64LT
       additionalProperties: false
     buf.validate.conformance.cases.SInt64LTE:
@@ -1667,8 +1773,9 @@ components:
         val:
           type: string
           title: val
-          maximum: 64
           format: int64
+          description: |
+            sint64.lte = 64
       title: SInt64LTE
       additionalProperties: false
     buf.validate.conformance.cases.SInt64None:
@@ -1688,7 +1795,7 @@ components:
           not:
             type: string
             enum:
-              - 0
+              - "0"
           title: val
           format: int64
       title: SInt64NotIn
@@ -1728,7 +1835,7 @@ components:
         val:
           type: integer
           examples:
-            - "0"
+            - 0
           title: val
       title: UInt32Example
       additionalProperties: false
@@ -1787,14 +1894,15 @@ components:
           type: integer
           title: val
           enum:
-            - "2"
-            - "3"
+            - 2
+            - 3
       title: UInt32In
       additionalProperties: false
     buf.validate.conformance.cases.UInt32IncorrectType:
       type: object
       properties:
         val:
+          exclusiveMinimum: 0
           type: integer
           title: val
       title: UInt32IncorrectType
@@ -1833,7 +1941,7 @@ components:
           not:
             type: integer
             enum:
-              - "0"
+              - 0
           title: val
       title: UInt32NotIn
       additionalProperties: false
@@ -1844,7 +1952,7 @@ components:
           type: string
           title: val
           format: int64
-          const: 1
+          const: "1"
       title: UInt64Const
       additionalProperties: false
     buf.validate.conformance.cases.UInt64ExGTELTE:
@@ -1853,20 +1961,22 @@ components:
         val:
           type: string
           title: val
-          maximum: 128
-          minimum: 256
           format: int64
+          description: |
+            uint64.lte = 128
+            uint64.gte = 256
       title: UInt64ExGTELTE
       additionalProperties: false
     buf.validate.conformance.cases.UInt64ExLTGT:
       type: object
       properties:
         val:
-          exclusiveMaximum: 5
-          exclusiveMinimum: 10
           type: string
           title: val
           format: int64
+          description: |
+            uint64.lt = 5
+            uint64.gt = 10
       title: UInt64ExLTGT
       additionalProperties: false
     buf.validate.conformance.cases.UInt64Example:
@@ -1884,10 +1994,11 @@ components:
       type: object
       properties:
         val:
-          exclusiveMinimum: 16
           type: string
           title: val
           format: int64
+          description: |
+            uint64.gt = 16
       title: UInt64GT
       additionalProperties: false
     buf.validate.conformance.cases.UInt64GTE:
@@ -1896,8 +2007,9 @@ components:
         val:
           type: string
           title: val
-          minimum: 8
           format: int64
+          description: |
+            uint64.gte = 8
       title: UInt64GTE
       additionalProperties: false
     buf.validate.conformance.cases.UInt64GTELTE:
@@ -1906,20 +2018,22 @@ components:
         val:
           type: string
           title: val
-          maximum: 256
-          minimum: 128
           format: int64
+          description: |
+            uint64.lte = 256
+            uint64.gte = 128
       title: UInt64GTELTE
       additionalProperties: false
     buf.validate.conformance.cases.UInt64GTLT:
       type: object
       properties:
         val:
-          exclusiveMaximum: 10
-          exclusiveMinimum: 5
           type: string
           title: val
           format: int64
+          description: |
+            uint64.lt = 10
+            uint64.gt = 5
       title: UInt64GTLT
       additionalProperties: false
     buf.validate.conformance.cases.UInt64Ignore:
@@ -1928,9 +2042,10 @@ components:
         val:
           type: string
           title: val
-          maximum: 256
-          minimum: 128
           format: int64
+          description: |
+            uint64.lte = 256
+            uint64.gte = 128
       title: UInt64Ignore
       additionalProperties: false
     buf.validate.conformance.cases.UInt64In:
@@ -1949,6 +2064,7 @@ components:
       type: object
       properties:
         val:
+          exclusiveMinimum: 0
           type: string
           title: val
           format: int64
@@ -1958,10 +2074,11 @@ components:
       type: object
       properties:
         val:
-          exclusiveMaximum: 5
           type: string
           title: val
           format: int64
+          description: |
+            uint64.lt = 5
       title: UInt64LT
       additionalProperties: false
     buf.validate.conformance.cases.UInt64LTE:
@@ -1970,8 +2087,9 @@ components:
         val:
           type: string
           title: val
-          maximum: 64
           format: int64
+          description: |
+            uint64.lte = 64
       title: UInt64LTE
       additionalProperties: false
     buf.validate.conformance.cases.UInt64None:

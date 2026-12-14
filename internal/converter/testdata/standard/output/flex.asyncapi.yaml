@@ -111,9 +111,15 @@ components:
                     title: boolField
                     type: boolean
                 doubleField:
-                    format: double
+                    oneOf:
+                        - format: double
+                          type: number
+                        - enum:
+                            - NaN
+                            - Infinity
+                            - -Infinity
+                          type: string
                     title: doubleField
-                    type: number
                 fixed32Field:
                     title: fixed32Field
                     type: integer
@@ -122,9 +128,15 @@ components:
                     title: fixed64Field
                     type: string
                 floatField:
-                    format: float
+                    oneOf:
+                        - format: float
+                          type: number
+                        - enum:
+                            - NaN
+                            - Infinity
+                            - -Infinity
+                          type: string
                     title: floatField
-                    type: number
                 int32Field:
                     format: int32
                     title: int32Field
@@ -134,8 +146,7 @@ components:
                     title: int64Field
                     type: string
                 msgField:
-                    allOf:
-                        - $ref: '#/components/schemas/flex.Other'
+                    $ref: '#/components/schemas/flex.Other'
                     title: msgField
                 optionalMsgField:
                     oneOf:
@@ -180,8 +191,7 @@ components:
             description: The response message containing the greetings
             properties:
                 msg:
-                    allOf:
-                        - $ref: '#/components/schemas/flex.ComplexType'
+                    $ref: '#/components/schemas/flex.ComplexType'
                     title: msg
             title: FlexReply
             type: object
@@ -190,8 +200,7 @@ components:
             description: The request message containing the user's name.
             properties:
                 msg:
-                    allOf:
-                        - $ref: '#/components/schemas/flex.ComplexType'
+                    $ref: '#/components/schemas/flex.ComplexType'
                     title: msg
             title: FlexRequest
             type: object

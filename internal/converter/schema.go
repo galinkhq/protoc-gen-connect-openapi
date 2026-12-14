@@ -4,17 +4,17 @@ import (
 	"log/slog"
 	"strconv"
 
+	"github.com/pb33f/go-yaml"
 	"github.com/pb33f/libopenapi/datamodel/high/base"
 	v3 "github.com/pb33f/libopenapi/datamodel/high/v3"
 	"github.com/pb33f/libopenapi/orderedmap"
 	"github.com/pb33f/libopenapi/utils"
-	"go.yaml.in/yaml/v4"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/options"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/schema"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/util"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/visibility"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/options"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/schema"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/util"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/visibility"
 )
 
 func AddMessageSchemas(opts options.Options, md protoreflect.MessageDescriptor, doc *v3.Document) {
@@ -39,10 +39,15 @@ func AddMessageSchemas(opts options.Options, md protoreflect.MessageDescriptor, 
 		doc.Components.Schemas.Set(name, base.CreateSchemaProxy(schema))
 	}
 
-	// Messages can have fields
+	// Messages can have fields. Fields hidden by visibility aren't in the
+	// schema, so their types aren't pulled in either.
 	fields := md.Fields()
 	for i := 0; i < fields.Len(); i++ {
-		AddFieldToSchema(opts, fields.Get(i), doc)
+		field := fields.Get(i)
+		if visibility.ShouldBeFiltered(visibility.GetVisibilityRule(field), opts.AllowedVisibilities) {
+			continue
+		}
+		AddFieldToSchema(opts, field, doc)
 	}
 
 	// Messages can have enums
@@ -87,6 +92,14 @@ func AddEnumToSchema(opts options.Options, ed protoreflect.EnumDescriptor, doc *
 
 func enumToSchema(opts options.Options, tt protoreflect.EnumDescriptor) (string, *base.Schema) {
 	opts.Logger.Debug("enumToSchema", slog.Any("descriptor", tt.FullName()))
+	// NullValue is an enum in proto, but protojson writes it as JSON null.
+	if tt.FullName() == "google.protobuf.NullValue" {
+		return string(tt.FullName()), &base.Schema{
+			Title:       string(tt.Name()),
+			Description: "The JSON `null` value.",
+			Type:        []string{"null"},
+		}
+	}
 	children := []*yaml.Node{}
 	// The comments of the values, which documentation renderers such as Scalar and Redocly show next to each value.
 	descriptions := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}

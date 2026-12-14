@@ -23,11 +23,16 @@ paths:
         content:
           application/json:
             schema:
-              allOf:
-                - $ref: '#/components/schemas/body_field_with_query_params.AuthorProfile'
               title: author_profile
               description: This field should be in the body based on the HTTP annotation
+              $ref: '#/components/schemas/body_field_with_query_params.AuthorProfile'
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -43,7 +48,6 @@ paths:
       parameters:
         - name: publisher
           in: path
-          description: The publisher id.
           required: true
           schema:
             type: string
@@ -65,14 +69,19 @@ paths:
         content:
           application/json:
             schema:
-              allOf:
-                - $ref: '#/components/schemas/body_field_with_query_params.Book'
               title: book
               description: |-
                 The book to create.
                  When using HTTP/JSON, this field is populated based on the HTTP body,
                  because of the `body: "book"` syntax.
+              $ref: '#/components/schemas/body_field_with_query_params.Book'
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -91,9 +100,8 @@ components:
           type: string
           title: status
         profile:
-          allOf:
-            - $ref: '#/components/schemas/body_field_with_query_params.AuthorProfile'
           title: profile
+          $ref: '#/components/schemas/body_field_with_query_params.AuthorProfile'
       title: Author
       additionalProperties: false
     body_field_with_query_params.AuthorProfile:
@@ -109,9 +117,8 @@ components:
           type: string
           title: email
         biography:
-          allOf:
-            - $ref: '#/components/schemas/body_field_with_query_params.Biography'
           title: biography
+          $ref: '#/components/schemas/body_field_with_query_params.Biography'
         genres:
           type: array
           items:
@@ -153,10 +160,9 @@ components:
       type: object
       properties:
         authorProfile:
-          allOf:
-            - $ref: '#/components/schemas/body_field_with_query_params.AuthorProfile'
           title: author_profile
           description: This field should be in the body based on the HTTP annotation
+          $ref: '#/components/schemas/body_field_with_query_params.AuthorProfile'
         authorId:
           type: string
           title: author_id
@@ -176,13 +182,12 @@ components:
              When using HTTP/JSON, this field is automatically populated based
              on the URI, because of the `{parent=publishers/*}` syntax.
         book:
-          allOf:
-            - $ref: '#/components/schemas/body_field_with_query_params.Book'
           title: book
           description: |-
             The book to create.
              When using HTTP/JSON, this field is populated based on the HTTP body,
              because of the `body: "book"` syntax.
+          $ref: '#/components/schemas/body_field_with_query_params.Book'
         bookId:
           type: string
           title: book_id
@@ -196,6 +201,30 @@ components:
         - parent
         - book
       additionalProperties: false
+    google.protobuf.Any:
+      type: object
+      properties:
+        '@type':
+          type: string
+          description: A URL/resource name that uniquely identifies the type of the serialized message.
+      additionalProperties: true
+      description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
+    google.rpc.Status:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          description: The status code, which should be an enum value of google.rpc.Code.
+        message:
+          type: string
+          description: A developer-facing error message.
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/google.protobuf.Any'
+          description: A list of messages that carry the error details.
+      description: The Status type defines a logical error model suitable for gRPC and REST APIs.
 security: []
 tags:
   - name: body_field_with_query_params.BookService

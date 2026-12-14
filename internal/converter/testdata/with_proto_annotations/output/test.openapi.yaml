@@ -7,20 +7,25 @@ paths: {}
 components:
   schemas:
     google.protobuf.BoolValue:
-      type: boolean
+      type:
+        - boolean
+        - "null"
       description: A boolean value; `null` is also accepted.
     google.protobuf.BytesValue:
-      type: string
-      format: binary
+      type:
+        - string
+        - "null"
+      format: byte
       description: A base64-encoded byte string; `null` is also accepted.
     google.protobuf.DoubleValue:
       oneOf:
         - type: string
         - type: number
+        - type: "null"
       description: A double-precision number. The non-finite values `NaN`, `Infinity`, and `-Infinity` are encoded as strings; `null` is also accepted.
     google.protobuf.Duration:
       type: string
-      format: duration
+      pattern: ^-?[0-9]+(\.[0-9]{1,9})?s$
       description: A signed duration in seconds, with up to nine fractional digits and an `s` suffix (for example, `3s` or `-0.001s`).
     google.protobuf.FieldMask:
       type: string
@@ -29,14 +34,18 @@ components:
       oneOf:
         - type: string
         - type: number
+        - type: "null"
       description: A single-precision number. The non-finite values `NaN`, `Infinity`, and `-Infinity` are encoded as strings; `null` is also accepted.
     google.protobuf.Int32Value:
-      type: number
+      type:
+        - integer
+        - "null"
       description: A signed 32-bit integer; `null` is also accepted.
     google.protobuf.Int64Value:
       oneOf:
         - type: string
         - type: number
+        - type: "null"
       description: A signed 64-bit integer encoded as a decimal string. Input may also be a JSON number or `null`.
     google.protobuf.ListValue:
       type: array
@@ -44,19 +53,13 @@ components:
         $ref: '#/components/schemas/google.protobuf.Value'
       description: A JSON array whose elements may be any JSON value.
     google.protobuf.NullValue:
-      type: string
+      type: "null"
       title: NullValue
-      enum:
-        - NULL_VALUE
-      description: |-
-        `NullValue` is a singleton enumeration to represent the null value for the
-         `Value` type union.
-
-         The JSON representation for `NullValue` is JSON `null`.
-      x-enumDescriptions:
-        NULL_VALUE: Null value.
+      description: The JSON `null` value.
     google.protobuf.StringValue:
-      type: string
+      type:
+        - string
+        - "null"
       description: A string value; `null` is also accepted.
     google.protobuf.Struct:
       type: object
@@ -71,12 +74,15 @@ components:
       format: date-time
       description: A point in time in RFC 3339 format, with up to nanosecond precision. Output uses UTC (`Z`); input may use an offset from UTC.
     google.protobuf.UInt32Value:
-      type: number
+      type:
+        - integer
+        - "null"
       description: An unsigned 32-bit integer; `null` is also accepted.
     google.protobuf.UInt64Value:
       oneOf:
         - type: string
         - type: number
+        - type: "null"
       description: An unsigned 64-bit integer encoded as a decimal string. Input may also be a JSON number or `null`.
     google.protobuf.Value:
       oneOf:
@@ -109,18 +115,23 @@ components:
         - type: object
           properties:
             doubleOption:
-              type: number
+              oneOf:
+                - type: number
+                  format: double
+                - type: string
+                  enum:
+                    - NaN
+                    - Infinity
+                    - -Infinity
               title: double_option
-              format: double
               description: (proto double)
           title: double_option
         - type: object
           properties:
             enumOption:
-              allOf:
-                - $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes.Enum'
               title: enum_option
               description: (proto with_proto_annotations.test.v1.AllTypes.Enum)
+              $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes.Enum'
           title: enum_option
         - type: object
           properties:
@@ -140,9 +151,15 @@ components:
         - type: object
           properties:
             floatOption:
-              type: number
+              oneOf:
+                - type: number
+                  format: float
+                - type: string
+                  enum:
+                    - NaN
+                    - Infinity
+                    - -Infinity
               title: float_option
-              format: float
               description: (proto float)
           title: float_option
         - type: object
@@ -164,10 +181,9 @@ components:
         - type: object
           properties:
             msgOption:
-              allOf:
-                - $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes'
               title: msg_option
               description: (proto with_proto_annotations.test.v1.AllTypes)
+              $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes'
           title: msg_option
         - type: object
           properties:
@@ -299,14 +315,26 @@ components:
                     - uint64Option
       properties:
         doubleValue:
-          type: number
+          oneOf:
+            - type: number
+              format: double
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
           title: double_value
-          format: double
           description: scalar types (proto double)
         floatValue:
-          type: number
+          oneOf:
+            - type: number
+              format: float
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
           title: float_value
-          format: float
           description: (proto float)
         int32Value:
           type: integer
@@ -372,15 +400,27 @@ components:
         doubleList:
           type: array
           items:
-            type: number
-            format: double
+            oneOf:
+              - type: number
+                format: double
+              - type: string
+                enum:
+                  - NaN
+                  - Infinity
+                  - -Infinity
           title: double_list
           description: repeated types (proto double)
         floatList:
           type: array
           items:
-            type: number
-            format: float
+            oneOf:
+              - type: number
+                format: float
+              - type: string
+                enum:
+                  - NaN
+                  - Infinity
+                  - -Infinity
           title: float_list
           description: (proto float)
         int32List:
@@ -570,18 +610,30 @@ components:
           type: object
           title: double_map
           additionalProperties:
-            type: number
+            oneOf:
+              - type: number
+                format: double
+              - type: string
+                enum:
+                  - NaN
+                  - Infinity
+                  - -Infinity
             title: value
-            format: double
             description: (proto double)
           description: map value types (proto with_proto_annotations.test.v1.AllTypes.DoubleMapEntry)
         floatMap:
           type: object
           title: float_map
           additionalProperties:
-            type: number
+            oneOf:
+              - type: number
+                format: float
+              - type: string
+                enum:
+                  - NaN
+                  - Infinity
+                  - -Infinity
             title: value
-            format: float
             description: (proto float)
           description: (proto with_proto_annotations.test.v1.AllTypes.FloatMapEntry)
         int32Map:
@@ -698,18 +750,28 @@ components:
             description: (proto bytes)
           description: (proto with_proto_annotations.test.v1.AllTypes.BytesMapEntry)
         optDoubleValue:
-          type:
-            - number
-            - "null"
+          oneOf:
+            - type: number
+              format: double
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
+            - type: "null"
           title: opt_double_value
-          format: double
           description: explicit presence types (proto double)
         optFloatValue:
-          type:
-            - number
-            - "null"
+          oneOf:
+            - type: number
+              format: float
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
+            - type: "null"
           title: opt_float_value
-          format: float
           description: (proto float)
         optInt32Value:
           type:
@@ -799,15 +861,13 @@ components:
           format: byte
           description: (proto bytes)
         msgValue:
-          allOf:
-            - $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes'
           title: msg_value
           description: (proto with_proto_annotations.test.v1.AllTypes)
+          $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes'
         enumValue:
-          allOf:
-            - $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes.Enum'
           title: enum_value
           description: (proto with_proto_annotations.test.v1.AllTypes.Enum)
+          $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes.Enum'
         optMsgValue:
           oneOf:
             - $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes'
@@ -836,19 +896,17 @@ components:
           type: object
           title: msg_map
           additionalProperties:
-            allOf:
-              - $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes'
             title: value
             description: (proto with_proto_annotations.test.v1.AllTypes)
+            $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes'
           description: (proto with_proto_annotations.test.v1.AllTypes.MsgMapEntry)
         enumMap:
           type: object
           title: enum_map
           additionalProperties:
-            allOf:
-              - $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes.Enum'
             title: value
             description: (proto with_proto_annotations.test.v1.AllTypes.Enum)
+            $ref: '#/components/schemas/with_proto_annotations.test.v1.AllTypes.Enum'
           description: (proto with_proto_annotations.test.v1.AllTypes.EnumMapEntry)
       title: AllTypes
     with_proto_annotations.test.v1.AllTypes.Enum:
@@ -865,26 +923,30 @@ components:
         - type: object
           properties:
             oneofDoubleValue:
-              type: number
+              oneOf:
+                - type: number
+                  format: double
+                - type: string
+                  enum:
+                    - NaN
+                    - Infinity
+                    - -Infinity
               title: oneof_double_value
-              format: double
               description: (proto double)
           title: oneof_double_value
         - type: object
           properties:
             oneofDoubleValueWrapper:
-              allOf:
-                - $ref: '#/components/schemas/google.protobuf.DoubleValue'
               title: oneof_double_value_wrapper
               description: (proto google.protobuf.DoubleValue)
+              $ref: '#/components/schemas/google.protobuf.DoubleValue'
           title: oneof_double_value_wrapper
         - type: object
           properties:
             oneofEnumValue:
-              allOf:
-                - $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Enum'
               title: oneof_enum_value
               description: (proto with_proto_annotations.test.v1.ParameterValues.Enum)
+              $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Enum'
           title: oneof_enum_value
       unevaluatedProperties: false
       not:
@@ -906,14 +968,26 @@ components:
                     - oneofEnumValue
       properties:
         doubleValue:
-          type: number
+          oneOf:
+            - type: number
+              format: double
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
           title: double_value
-          format: double
           description: scalar types (proto double)
         floatValue:
-          type: number
+          oneOf:
+            - type: number
+              format: float
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
           title: float_value
-          format: float
           description: (proto float)
         int32Value:
           type: integer
@@ -977,70 +1051,57 @@ components:
           format: byte
           description: (proto bytes)
         timestamp:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.Timestamp'
           title: timestamp
           description: scalar wrappers (proto google.protobuf.Timestamp)
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
         duration:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.Duration'
           title: duration
           description: (proto google.protobuf.Duration)
+          $ref: '#/components/schemas/google.protobuf.Duration'
         boolValueWrapper:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.BoolValue'
           title: bool_value_wrapper
           description: (proto google.protobuf.BoolValue)
+          $ref: '#/components/schemas/google.protobuf.BoolValue'
         int32ValueWrapper:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.Int32Value'
           title: int32_value_wrapper
           description: (proto google.protobuf.Int32Value)
+          $ref: '#/components/schemas/google.protobuf.Int32Value'
         int64ValueWrapper:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.Int64Value'
           title: int64_value_wrapper
           description: (proto google.protobuf.Int64Value)
+          $ref: '#/components/schemas/google.protobuf.Int64Value'
         uint32ValueWrapper:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.UInt32Value'
           title: uint32_value_wrapper
           description: (proto google.protobuf.UInt32Value)
+          $ref: '#/components/schemas/google.protobuf.UInt32Value'
         uint64ValueWrapper:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.UInt64Value'
           title: uint64_value_wrapper
           description: (proto google.protobuf.UInt64Value)
+          $ref: '#/components/schemas/google.protobuf.UInt64Value'
         floatValueWrapper:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.FloatValue'
           title: float_value_wrapper
           description: (proto google.protobuf.FloatValue)
+          $ref: '#/components/schemas/google.protobuf.FloatValue'
         doubleValueWrapper:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.DoubleValue'
           title: double_value_wrapper
           description: (proto google.protobuf.DoubleValue)
+          $ref: '#/components/schemas/google.protobuf.DoubleValue'
         bytesValueWrapper:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.BytesValue'
           title: bytes_value_wrapper
           description: (proto google.protobuf.BytesValue)
+          $ref: '#/components/schemas/google.protobuf.BytesValue'
         stringValueWrapper:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.StringValue'
           title: string_value_wrapper
           description: (proto google.protobuf.StringValue)
+          $ref: '#/components/schemas/google.protobuf.StringValue'
         fieldMask:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.FieldMask'
           title: field_mask
           description: (proto google.protobuf.FieldMask)
+          $ref: '#/components/schemas/google.protobuf.FieldMask'
         enumValue:
-          allOf:
-            - $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Enum'
           title: enum_value
           description: (proto with_proto_annotations.test.v1.ParameterValues.Enum)
+          $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Enum'
         enumList:
           type: array
           items:
@@ -1050,8 +1111,14 @@ components:
         doubleList:
           type: array
           items:
-            type: number
-            format: double
+            oneOf:
+              - type: number
+                format: double
+              - type: string
+                enum:
+                  - NaN
+                  - Infinity
+                  - -Infinity
           title: double_list
           description: (proto double)
         doubleValueList:
@@ -1061,15 +1128,13 @@ components:
           title: double_value_list
           description: (proto google.protobuf.DoubleValue)
         nested:
-          allOf:
-            - $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Nested'
           title: nested
           description: (proto with_proto_annotations.test.v1.ParameterValues.Nested)
+          $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Nested'
         recursive:
-          allOf:
-            - $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues'
           title: recursive
           description: (proto with_proto_annotations.test.v1.ParameterValues)
+          $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues'
         stringMap:
           type: object
           title: string_map
@@ -1082,39 +1147,34 @@ components:
           type: object
           title: string_value_map
           additionalProperties:
-            allOf:
-              - $ref: '#/components/schemas/google.protobuf.StringValue'
             title: value
             description: (proto google.protobuf.StringValue)
+            $ref: '#/components/schemas/google.protobuf.StringValue'
           description: (proto with_proto_annotations.test.v1.ParameterValues.StringValueMapEntry)
         enumMap:
           type: object
           title: enum_map
           additionalProperties:
-            allOf:
-              - $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Enum'
             title: value
             description: (proto with_proto_annotations.test.v1.ParameterValues.Enum)
+            $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Enum'
           description: (proto with_proto_annotations.test.v1.ParameterValues.EnumMapEntry)
         nestedMap:
           type: object
           title: nested_map
           additionalProperties:
-            allOf:
-              - $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Nested'
             title: value
             description: (proto with_proto_annotations.test.v1.ParameterValues.Nested)
+            $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Nested'
           description: (proto with_proto_annotations.test.v1.ParameterValues.NestedMapEntry)
         structValue:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.Struct'
           title: struct_value
           description: (proto google.protobuf.Struct)
+          $ref: '#/components/schemas/google.protobuf.Struct'
         value:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.Value'
           title: value
           description: (proto google.protobuf.Value)
+          $ref: '#/components/schemas/google.protobuf.Value'
         recursiveList:
           type: array
           items:
@@ -1133,20 +1193,24 @@ components:
       type: object
       properties:
         doubleValue:
-          type: number
+          oneOf:
+            - type: number
+              format: double
+            - type: string
+              enum:
+                - NaN
+                - Infinity
+                - -Infinity
           title: double_value
-          format: double
           description: (proto double)
         doubleValueWrapper:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.DoubleValue'
           title: double_value_wrapper
           description: (proto google.protobuf.DoubleValue)
+          $ref: '#/components/schemas/google.protobuf.DoubleValue'
         enumValue:
-          allOf:
-            - $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Nested.Enum'
           title: enum_value
           description: (proto with_proto_annotations.test.v1.ParameterValues.Nested.Enum)
+          $ref: '#/components/schemas/with_proto_annotations.test.v1.ParameterValues.Nested.Enum'
       title: Nested
       additionalProperties: false
     with_proto_annotations.test.v1.ParameterValues.Nested.Enum:

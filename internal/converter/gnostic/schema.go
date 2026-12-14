@@ -4,13 +4,13 @@ import (
 	"log/slog"
 	"slices"
 
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/options"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/util"
 	goa3 "github.com/google/gnostic/openapiv3"
+	"github.com/pb33f/go-yaml"
 	"github.com/pb33f/libopenapi/datamodel/high/base"
 	"github.com/pb33f/libopenapi/orderedmap"
 	"github.com/pb33f/libopenapi/utils"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/options"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/util"
-	"go.yaml.in/yaml/v4"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
@@ -37,6 +37,12 @@ func SchemaWithPropertyAnnotations(opts options.Options, schema *base.Schema, de
 	gnosticSchema, ok := ext.(*goa3.Schema)
 	if !ok {
 		return schema
+	}
+	// Preserve the numeric base for explicit overrides and constraints.
+	if (desc.Kind() == protoreflect.FloatKind || desc.Kind() == protoreflect.DoubleKind) && len(schema.OneOf) > 0 {
+		schema.Type = []string{"number"}
+		schema.Format = desc.Kind().String()
+		schema.OneOf = nil
 	}
 	return schemaWithAnnotations(opts, schema, gnosticSchema)
 }
@@ -154,7 +160,13 @@ func schemaWithAnnotations(opts options.Options, schema *base.Schema, gnosticSch
 		schema.Enum = enums
 	}
 	if gnosticSchema.Type != "" {
+		// Overriding the type keeps nullability, whether it came from the
+		// field (proto3 optional) or from nullable above.
+		nullable := slices.Contains(schema.Type, "null")
 		schema.Type = []string{gnosticSchema.Type}
+		if nullable {
+			schema.Type = append(schema.Type, "null")
+		}
 	}
 
 	if gnosticSchema.AdditionalProperties != nil {
@@ -178,7 +190,9 @@ func schemaWithAnnotations(opts options.Options, schema *base.Schema, gnosticSch
 		schema.AnyOf = toSchemaOrReferences(opts, gnosticSchema.AnyOf)
 	}
 	if gnosticSchema.Not != nil {
-		schema.Not = base.CreateSchemaProxy(toSchema(opts, gnosticSchema.Not))
+		// The schema may already forbid shapes (oneof rules), so add to that
+		// rather than replace it.
+		util.AddViolations(schema, base.CreateSchemaProxy(toSchema(opts, gnosticSchema.Not)))
 	}
 	if gnosticSchema.Items != nil {
 		items := toSchemaOrReferences(opts, gnosticSchema.Items.SchemaOrReference)

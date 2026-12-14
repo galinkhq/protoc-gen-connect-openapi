@@ -3,9 +3,9 @@ package converter
 import (
 	"testing"
 
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/options"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/options"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -86,4 +86,42 @@ func TestGenerateAsyncAPI(t *testing.T) {
 		require.NoError(t, err)
 		assert.Empty(t, out)
 	})
+}
+
+func TestGenerateAsyncAPICollidingNames(t *testing.T) {
+	// Two packages with the same service and method names must both keep
+	// their channels and operations.
+	streamingFile := func(pkg string) protoreflect.FileDescriptor {
+		fd, err := protodesc.NewFile(&descriptorpb.FileDescriptorProto{
+			Name:    proto.String(pkg + ".proto"),
+			Package: proto.String(pkg),
+			MessageType: []*descriptorpb.DescriptorProto{
+				{Name: proto.String("Msg")},
+			},
+			Service: []*descriptorpb.ServiceDescriptorProto{{
+				Name: proto.String("S"),
+				Method: []*descriptorpb.MethodDescriptorProto{{
+					Name:            proto.String("Stream"),
+					InputType:       proto.String("." + pkg + ".Msg"),
+					OutputType:      proto.String("." + pkg + ".Msg"),
+					ClientStreaming: proto.Bool(true),
+					ServerStreaming: proto.Bool(true),
+				}},
+			}},
+		}, nil)
+		require.NoError(t, err)
+		return fd
+	}
+
+	opts := options.NewOptions()
+	opts.MessageAnnotator = &annotator{}
+	opts.FieldAnnotator = &annotator{}
+	opts.FieldReferenceAnnotator = &annotator{}
+	out, err := GenerateAsyncAPI(opts, []protoreflect.FileDescriptor{streamingFile("a"), streamingFile("b")})
+	require.NoError(t, err)
+	assert.Contains(t, out, "SStreamChannel:")
+	assert.Contains(t, out, "b_SStreamChannel:")
+	assert.Contains(t, out, "/ws/a.S/Stream")
+	assert.Contains(t, out, "/ws/b.S/Stream")
+	assert.Contains(t, out, "title: S, b.S WebSockets")
 }

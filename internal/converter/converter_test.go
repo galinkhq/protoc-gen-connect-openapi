@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/exec"
@@ -14,15 +15,16 @@ import (
 	"sync"
 	"testing"
 
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/options"
+	"github.com/pb33f/go-yaml"
 	"github.com/pb33f/libopenapi"
 	validator "github.com/pb33f/libopenapi-validator"
+	"github.com/pb33f/libopenapi-validator/helpers"
 	"github.com/pb33f/libopenapi/datamodel"
 	jsonschemavalidator "github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/options"
-	"go.yaml.in/yaml/v4"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
@@ -39,10 +41,15 @@ func loadTestFileDescriptorSet(t *testing.T) *descriptorpb.FileDescriptorSet {
 
 	loadDescriptorOnce.Do(func() {
 		binpbPath := filepath.Join("testdata", "fileset.binpb")
-		if _, err := os.Stat(binpbPath); errors.Is(err, os.ErrNotExist) {
+		stale, err := descriptorSetStale(binpbPath)
+		if err != nil {
+			cachedDescriptorErr = err
+			return
+		}
+		if stale {
 			bufPath, lookErr := exec.LookPath("buf")
 			if lookErr != nil {
-				cachedDescriptorErr = errors.New("testdata/fileset.binpb not found. Please install buf and run 'go generate ./internal/converter/testdata'")
+				cachedDescriptorErr = errors.New("testdata/fileset.binpb is missing or older than the testdata protos. Please install buf and run 'go generate ./internal/converter/testdata'")
 				return
 			}
 			cmd := exec.Command(bufPath, "build", "-o", "fileset.binpb")
@@ -63,6 +70,32 @@ func loadTestFileDescriptorSet(t *testing.T) *descriptorpb.FileDescriptorSet {
 	return pf
 }
 
+// descriptorSetStale reports whether the descriptor set is missing or older
+// than any proto under testdata, so editing a fixture and running plain
+// `go test` doesn't silently test the previous descriptors.
+func descriptorSetStale(binpbPath string) (bool, error) {
+	info, err := os.Stat(binpbPath)
+	if errors.Is(err, os.ErrNotExist) {
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	stale := false
+	err = filepath.WalkDir("testdata", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || stale || entry.IsDir() || filepath.Ext(path) != ".proto" {
+			return err
+		}
+		protoInfo, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		stale = protoInfo.ModTime().After(info.ModTime())
+		return nil
+	})
+	return stale, err
+}
+
 var scenarios = []Scenario{
 	{Name: "standard", Options: "allow-get,with-streaming,with-service-descriptions"},
 	{Name: "proto_names", Options: "with-proto-names"},
@@ -76,16 +109,16 @@ var scenarios = []Scenario{
 	{Name: "trim_unused_type", Options: "trim-unused-types"},
 	{Name: "with_base", Options: "base=testdata/with_base/base.yaml,trim-unused-types"},
 	{Name: "with_specification_extensions", Options: "base=testdata/with_specification_extensions/base.yaml,trim-unused-types"},
+	{Name: "compat_openapi_3_0", Options: "compat=openapi-3.0"},
 	{Name: "additional_bindings"},
 	{Name: "path_params"},
-	{Name: "oneof_rendering", Options: "features=google.api.http;gnostic;protovalidate,with-proto-names"},
+	{Name: "oneof_rendering", Options: "features=google.api.http,with-proto-names"},
 	{Name: "with_override", Options: "override=testdata/with_override/override.yaml"},
 	{Name: "with_service_filters", Options: "services=**.User*"},
 	{Name: "with_google_error_detail", Options: "with-google-error-detail"},
-	{Name: "with_google_error_detail_googleapi", Options: "features=google.api.http;gnostic;protovalidate,with-google-error-detail"},
-	{Name: "twirp", Options: "features=google.api.http;twirp;gnostic;protovalidate"},
-	{Name: "twirp_only", Options: "features=twirp"},
-	{Name: "visibility", Options: "features=google.api.http;gnostic;protovalidate,allowed-visibilities=INTERNAL;PREVIEW"},
+	{Name: "with_google_error_detail_googleapi", Options: "features=google.api.http,with-google-error-detail"},
+	{Name: "connect_content_types", Options: "allow-get,content-types=json;proto"},
+	{Name: "visibility", Options: "features=google.api.http,allowed-visibilities=INTERNAL;PREVIEW,trim-unused-types"},
 	{Name: "disable_default_response", Options: "disable-default-response"},
 }
 
@@ -135,8 +168,7 @@ func generateAndCheckResult(t *testing.T, options, format, protofile string) str
 	_, statErr := os.Stat(outputPath)
 	switch {
 	case errors.Is(statErr, os.ErrNotExist):
-		assert.NoError(t, os.MkdirAll(filepath.Dir(outputPath), 0755))
-		assert.NoError(t, os.WriteFile(outputPath, []byte(file.GetContent()), 0644))
+		writeGolden(t, outputPath, file.GetContent())
 	case statErr != nil:
 		require.NoError(t, statErr)
 	default:
@@ -185,9 +217,6 @@ func validateOpenAPISpec(t *testing.T, protofile string, spec string) {
 			testCase.Errors = []string{}
 		}
 		t.Run(testCase.Name, func(tt *testing.T) {
-			if len(testCase.VariantTitles) > 0 {
-				assertRequestVariantTitles(tt, spec, testCase)
-			}
 
 			var body io.Reader
 			if len(testCase.Body) > 0 {
@@ -204,6 +233,12 @@ func validateOpenAPISpec(t *testing.T, protofile string, spec string) {
 			require.NoError(tt, err)
 
 			ok, errs := validate.ValidateHttpRequest(req)
+			// A case must reach an operation; otherwise a negative case with a
+			// loose error pattern passes on "route not found" alone.
+			for _, err := range errs {
+				require.NotContains(tt, []string{helpers.ValidationMissing, helpers.ValidationMissingOperation}, err.ValidationSubType,
+					"case targets a route the spec doesn't define: %s", err.Error())
+			}
 			require.Len(tt, errs, len(testCase.Errors), "Incorrect number of errors: %+v", errs)
 
 			for i, err := range errs {
@@ -212,55 +247,6 @@ func validateOpenAPISpec(t *testing.T, protofile string, spec string) {
 			assert.Equal(tt, ok, len(testCase.Errors) == 0)
 		})
 	}
-}
-
-func assertRequestVariantTitles(t *testing.T, spec string, testCase TestCase) {
-	t.Helper()
-
-	document := map[string]any{}
-	require.NoError(t, yaml.Unmarshal([]byte(spec), &document))
-
-	schemaPath := testCase.Path
-	if testCase.SchemaPath != "" {
-		schemaPath = testCase.SchemaPath
-	}
-	schema := nestedMap(
-		t,
-		document,
-		"paths",
-		schemaPath,
-		strings.ToLower(testCase.Method),
-		"requestBody",
-		"content",
-		"application/json",
-		"schema",
-	)
-	if ref, ok := schema["$ref"].(string); ok {
-		const componentPrefix = "#/components/schemas/"
-		require.True(t, strings.HasPrefix(ref, componentPrefix))
-		schema = nestedMap(t, document, "components", "schemas", strings.TrimPrefix(ref, componentPrefix))
-	}
-
-	variantsValue, ok := schema["oneOf"]
-	if !ok {
-		variantsValue, ok = schema["anyOf"]
-	}
-	require.True(t, ok, "request schema has no oneOf or anyOf variants")
-
-	variants, ok := variantsValue.([]any)
-	require.True(t, ok)
-	titles := make([]string, 0, len(variants))
-	for _, variantValue := range variants {
-		variant, ok := variantValue.(map[string]any)
-		require.True(t, ok)
-		title, ok := variant["title"].(string)
-		require.True(t, ok, "variant has no title: %#v", variant)
-		properties, ok := variant["properties"].(map[string]any)
-		require.True(t, ok, "variant has no properties: %#v", variant)
-		require.NotEmpty(t, properties)
-		titles = append(titles, title)
-	}
-	assert.Equal(t, testCase.VariantTitles, titles)
 }
 
 func nestedMap(t *testing.T, root map[string]any, keys ...string) map[string]any {
@@ -284,6 +270,7 @@ func TestConvert(t *testing.T) {
 		t.Run(scenario.Name, func(t *testing.T) {
 			paths, err := filepath.Glob("testdata/" + scenario.Name + "/**.proto")
 			require.NoError(t, err)
+			require.NotEmpty(t, paths, "no protos for scenario %s", scenario.Name)
 			for _, protofile := range paths {
 				formats := []string{"yaml", "json"}
 				for _, format := range formats {
@@ -440,15 +427,25 @@ type TestCaseFile struct {
 }
 
 type TestCase struct {
-	Name          string            `yaml:"name"`
-	Method        string            `yaml:"method"`
-	Path          string            `yaml:"path"`
-	Headers       map[string]string `yaml:"headers"`
-	Body          string            `yaml:"body"`
-	Query         string            `yaml:"query"`
-	Errors        []string          `yaml:"errors"`
-	VariantTitles []string          `yaml:"variantTitles"`
-	SchemaPath    string            `yaml:"schemaPath"`
+	Name    string            `yaml:"name"`
+	Method  string            `yaml:"method"`
+	Path    string            `yaml:"path"`
+	Headers map[string]string `yaml:"headers"`
+	Body    string            `yaml:"body"`
+	Query   string            `yaml:"query"`
+	Errors  []string          `yaml:"errors"`
+}
+
+// writeGolden records a missing golden file so new fixtures can be
+// bootstrapped locally. In CI a missing golden is an error: it means the
+// output was never committed and nothing was compared.
+func writeGolden(t *testing.T, outputPath, content string) {
+	t.Helper()
+	if os.Getenv("CI") != "" {
+		t.Fatalf("golden file %s is missing; run the tests locally and commit it", outputPath)
+	}
+	require.NoError(t, os.MkdirAll(filepath.Dir(outputPath), 0755))
+	require.NoError(t, os.WriteFile(outputPath, []byte(content), 0644))
 }
 
 func makeOutputPath(protofile, format string) string {
@@ -700,8 +697,7 @@ func generateAndCheckAsyncAPIGolden(t *testing.T, options, format, protofile str
 	_, statErr := os.Stat(outputPath)
 	switch {
 	case errors.Is(statErr, os.ErrNotExist):
-		assert.NoError(t, os.MkdirAll(filepath.Dir(outputPath), 0755))
-		assert.NoError(t, os.WriteFile(outputPath, []byte(asyncapiFile.GetContent()), 0644))
+		writeGolden(t, outputPath, asyncapiFile.GetContent())
 	case statErr != nil:
 		require.NoError(t, statErr)
 	default:
@@ -781,7 +777,7 @@ func TestInt64AsString(t *testing.T) {
 	assert.Equal(t, "int64", properties["byteCount"].(map[string]any)["format"])
 }
 
-func TestWrapRefsInAllOf(t *testing.T) {
+func TestRefSiblings(t *testing.T) {
 	req := &pluginpb.CodeGeneratorRequest{
 		ProtoFile: []*descriptorpb.FileDescriptorProto{
 			{
@@ -839,10 +835,16 @@ func TestWrapRefsInAllOf(t *testing.T) {
 		return properties["child"].(map[string]any)
 	}
 
+	// OpenAPI 3.1 allows a $ref next to other keywords.
 	child := childProperty(t, "format=yaml")
+	assert.Equal(t, "#/components/schemas/test.Child", child["$ref"])
+	assert.Contains(t, child, "title")
+	assert.NotContains(t, child, "allOf")
+
+	// OpenAPI 3.0 tooling ignores those siblings, so the $ref moves into allOf.
+	child = childProperty(t, "format=yaml,compat=openapi-3.0")
 	assert.NotContains(t, child, "$ref")
 	assert.Contains(t, child, "title")
-
 	allOf, ok := child["allOf"].([]any)
 	require.True(t, ok, "expected an allOf list, got %#v", child["allOf"])
 	require.Len(t, allOf, 1)
@@ -1060,5 +1062,5 @@ func TestProtovalidateDurationAndEnum(t *testing.T) {
 	assert.NotContains(t, durationRange["description"], "gt_lt")
 
 	enumDefinedOnly := properties["enumDefinedOnly"].(map[string]any)
-	assert.Contains(t, enumDefinedOnly["description"], "enum.defined_only = true")
+	assert.NotContains(t, enumDefinedOnly, "description")
 }

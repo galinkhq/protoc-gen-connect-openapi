@@ -3,14 +3,14 @@ package converter
 import (
 	"log/slog"
 
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/connectrpc"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/gnostic"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/googleapi"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/options"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/util"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/visibility"
 	v3 "github.com/pb33f/libopenapi/datamodel/high/v3"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/connectrpc"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/gnostic"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/googleapi"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/options"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/twirp"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/util"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/visibility"
+	"github.com/pb33f/libopenapi/orderedmap"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
@@ -34,24 +34,22 @@ func addPathItemsFromFile(opts options.Options, fd protoreflect.FileDescriptor, 
 				continue
 			}
 
+			// A visible method whose request or response type is hidden would
+			// reference a schema that's never emitted, so the method is hidden
+			// too.
+			if hidden := hiddenMessage(opts, method.Input(), method.Output()); hidden != nil {
+				opts.Logger.Warn("Filtering method because its message is hidden by visibility",
+					slog.String("method", string(method.FullName())), slog.String("message", string(hidden.FullName())))
+				continue
+			}
+
 			// No matter what, we add the schemas for the method input/output
 			AddMessageSchemas(opts, method.Input(), doc)
 			AddMessageSchemas(opts, method.Output(), doc)
 
 			// Helper function to update or set path items
-			addPathItem := func(path string, newItem *v3.PathItem, deferredParams []*v3.Parameter) {
-				if opts.FeatureEnabled(options.FeatureGnostic) {
-					newItem = gnostic.PathItemWithMethodAnnotations(opts, newItem, method)
-				}
-				for kv := newItem.GetOperations().First(); kv != nil; kv = kv.Next() {
-					for _, dp := range deferredParams {
-						for _, ep := range kv.Value().Parameters {
-							if ep.Name == dp.Name && ep.In == dp.In && ep.Description == "" {
-								ep.Description = dp.Description
-							}
-						}
-					}
-				}
+			addPathItem := func(path string, newItem *v3.PathItem) {
+				newItem = gnostic.PathItemWithMethodAnnotations(opts, newItem, method)
 				path = util.MakePath(opts, path)
 				if existing, ok := doc.Paths.PathItems.Get(path); !ok {
 					doc.Paths.PathItems.Set(path, newItem)
@@ -63,14 +61,10 @@ func addPathItemsFromFile(opts options.Options, fd protoreflect.FileDescriptor, 
 
 			var isGoogleHTTP bool
 			if opts.FeatureEnabled(options.FeatureGoogleAPIHTTP) {
-				var result *googleapi.PathItemsResult
-				result, isGoogleHTTP = googleapi.MakePathItems(opts, method)
-
-				if result != nil {
-					for pair := result.PathItems.First(); pair != nil; pair = pair.Next() {
-						deferred, _ := result.DeferredParams.Get(pair.Key())
-						addPathItem(pair.Key(), pair.Value(), deferred)
-					}
+				var pathItems *orderedmap.Map[string, *v3.PathItem]
+				pathItems, isGoogleHTTP = googleapi.MakePathItems(opts, method)
+				for pair := pathItems.First(); pair != nil; pair = pair.Next() {
+					addPathItem(pair.Key(), pair.Value())
 				}
 				if isGoogleHTTP {
 					googleapi.AddSchemas(opts, doc)
@@ -81,20 +75,21 @@ func addPathItemsFromFile(opts options.Options, fd protoreflect.FileDescriptor, 
 			if !isGoogleHTTP && opts.FeatureEnabled(options.FeatureConnectRPC) {
 				pathItems := connectrpc.MakePathItems(opts, service, method)
 				for pair := pathItems.First(); pair != nil; pair = pair.Next() {
-					addPathItem(pair.Key(), pair.Value(), nil)
+					addPathItem(pair.Key(), pair.Value())
 				}
 				connectrpc.AddSchemas(opts, doc, method)
-			}
-
-			if opts.FeatureEnabled(options.FeatureTwirp) {
-				pathItems := twirp.MakePathItems(opts, service, method)
-				for pair := pathItems.First(); pair != nil; pair = pair.Next() {
-					addPathItem(pair.Key(), pair.Value(), nil)
-				}
-				twirp.AddSchemas(opts, doc, method)
 			}
 		}
 	}
 
+	return nil
+}
+
+func hiddenMessage(opts options.Options, messages ...protoreflect.MessageDescriptor) protoreflect.MessageDescriptor {
+	for _, md := range messages {
+		if visibility.ShouldBeFiltered(visibility.GetVisibilityRule(md), opts.AllowedVisibilities) {
+			return md
+		}
+	}
 	return nil
 }

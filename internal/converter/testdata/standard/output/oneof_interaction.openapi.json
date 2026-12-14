@@ -159,22 +159,6 @@
       },
       "standard.OneofInteractionMessage": {
         "type": "object",
-        "allOf": [
-          {
-            "oneOf": [
-              {
-                "required": [
-                  "c"
-                ]
-              },
-              {
-                "required": [
-                  "d"
-                ]
-              }
-            ]
-          }
-        ],
         "anyOf": [
           {
             "type": "object",
@@ -200,32 +184,58 @@
         ],
         "unevaluatedProperties": false,
         "not": {
-          "allOf": [
+          "anyOf": [
             {
-              "anyOf": [
+              "allOf": [
                 {
-                  "required": [
-                    "a"
+                  "anyOf": [
+                    {
+                      "required": [
+                        "a"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "b"
+                      ]
+                    }
                   ]
                 },
                 {
-                  "required": [
-                    "b"
-                  ]
+                  "not": {
+                    "oneOf": [
+                      {
+                        "required": [
+                          "a"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "b"
+                        ]
+                      }
+                    ]
+                  }
                 }
               ]
             },
             {
+              "required": [
+                "c",
+                "d"
+              ]
+            },
+            {
               "not": {
-                "oneOf": [
+                "anyOf": [
                   {
                     "required": [
-                      "a"
+                      "c"
                     ]
                   },
                   {
                     "required": [
-                      "b"
+                      "d"
                     ]
                   }
                 ]
@@ -247,7 +257,8 @@
             "title": "e"
           }
         },
-        "title": "OneofInteractionMessage"
+        "title": "OneofInteractionMessage",
+        "description": "Exactly one of `c`, `d` must be set."
       }
     }
   },

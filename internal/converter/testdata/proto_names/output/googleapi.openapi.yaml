@@ -11,6 +11,12 @@ paths:
       summary: Foo
       operationId: proto_names.io.swagger.petstore.v2.Foo.Foo
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -67,7 +73,6 @@ paths:
       parameters:
         - name: account_id
           in: path
-          description: The account_id path parameter.
           required: true
           schema:
             type: string
@@ -81,16 +86,14 @@ paths:
                 - type: object
                   properties:
                     profile:
-                      allOf:
-                        - $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Profile'
                       title: profile
+                      $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Profile'
                   title: profile
                 - type: object
                   properties:
                     settings:
-                      allOf:
-                        - $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Settings'
                       title: settings
+                      $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Settings'
                   title: settings
               unevaluatedProperties: false
               not:
@@ -109,6 +112,12 @@ paths:
               title: UpdateWithOneofRequest
         required: true
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -124,17 +133,21 @@ paths:
       parameters:
         - name: message
           in: path
-          description: The message id.
           required: true
           schema:
             type: string
         - name: property_in_query
           in: query
-          description: The property_in_query query parameter.
           schema:
             type: string
             title: property_in_query
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -150,25 +163,33 @@ paths:
       parameters:
         - name: property_in_path_ok
           in: path
-          description: The property_in_path_ok path parameter.
           required: true
           schema:
             type: string
             title: property_in_path_ok
         - name: parentMsg.property_in_path
           in: path
-          description: The parentMsg.property_in_path path parameter.
           required: true
           schema:
             type: string
             title: property_in_path
+        - name: parentMsg.property_in_query
+          in: query
+          schema:
+            type: string
+            title: property_in_query
         - name: property_in_query_ok
           in: query
-          description: The property_in_query_ok query parameter.
           schema:
             type: string
             title: property_in_query_ok
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -243,12 +264,36 @@ components:
           description: Deserialized error detail payload. The 'type' field indicates the schema. This field is for easier debugging and should not be relied upon for application logic.
       additionalProperties: true
       description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message, with an additional debug field for ConnectRPC error details.
+    google.protobuf.Any:
+      type: object
+      properties:
+        '@type':
+          type: string
+          description: A URL/resource name that uniquely identifies the type of the serialized message.
+      additionalProperties: true
+      description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
     google.protobuf.Empty:
       type: object
       description: An empty JSON object.
     google.protobuf.FieldMask:
       type: string
       description: Comma-separated field paths in lowerCamelCase (for example, `user.displayName,photo`).
+    google.rpc.Status:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          description: The status code, which should be an enum value of google.rpc.Code.
+        message:
+          type: string
+          description: A developer-facing error message.
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/google.protobuf.Any'
+          description: A list of messages that carry the error details.
+      description: The Status type defines a logical error model suitable for gRPC and REST APIs.
     proto_names.io.swagger.petstore.v2.Foo2Request:
       type: object
       properties:
@@ -256,9 +301,8 @@ components:
           type: string
           title: property_in_path_ok
         parentMsg:
-          allOf:
-            - $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Something'
           title: parentMsg
+          $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Something'
         property_in_query_ok:
           type: string
           title: property_in_query_ok
@@ -272,9 +316,8 @@ components:
       type: object
       properties:
         fields:
-          allOf:
-            - $ref: '#/components/schemas/google.protobuf.FieldMask'
           title: fields
+          $ref: '#/components/schemas/google.protobuf.FieldMask'
       title: MaskyRequest
       additionalProperties: false
     proto_names.io.swagger.petstore.v2.Profile:
@@ -310,16 +353,14 @@ components:
         - type: object
           properties:
             profile:
-              allOf:
-                - $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Profile'
               title: profile
+              $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Profile'
           title: profile
         - type: object
           properties:
             settings:
-              allOf:
-                - $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Settings'
               title: settings
+              $ref: '#/components/schemas/proto_names.io.swagger.petstore.v2.Settings'
           title: settings
       unevaluatedProperties: false
       not:

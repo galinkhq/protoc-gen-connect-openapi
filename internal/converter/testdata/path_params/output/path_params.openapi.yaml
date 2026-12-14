@@ -16,7 +16,6 @@ paths:
       parameters:
         - name: accountId
           in: path
-          description: The accountId path parameter.
           required: true
           schema:
             type: string
@@ -30,16 +29,14 @@ paths:
                 - type: object
                   properties:
                     profile:
-                      allOf:
-                        - $ref: '#/components/schemas/path_params.Profile'
                       title: profile
+                      $ref: '#/components/schemas/path_params.Profile'
                   title: profile
                 - type: object
                   properties:
                     settings:
-                      allOf:
-                        - $ref: '#/components/schemas/path_params.Settings'
                       title: settings
+                      $ref: '#/components/schemas/path_params.Settings'
                   title: settings
               unevaluatedProperties: false
               not:
@@ -58,6 +55,12 @@ paths:
               title: UpdateWithOneofRequest
         required: true
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -73,7 +76,6 @@ paths:
       parameters:
         - name: snakeCase
           in: path
-          description: The snakeCase path parameter.
           required: true
           schema:
             type: string
@@ -91,6 +93,12 @@ paths:
               additionalProperties: false
         required: true
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -106,17 +114,21 @@ paths:
       parameters:
         - name: revenue.value
           in: query
-          description: The revenue.value query parameter.
           schema:
             type: string
             title: value
         - name: cost.value
           in: query
-          description: The cost.value query parameter.
           schema:
             type: string
             title: value
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -133,7 +145,6 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The id path parameter.
           required: true
           schema:
             type: string
@@ -147,16 +158,14 @@ paths:
                 - type: object
                   properties:
                     profile:
-                      allOf:
-                        - $ref: '#/components/schemas/path_params.Profile'
                       title: profile
+                      $ref: '#/components/schemas/path_params.Profile'
                   title: profile
                 - type: object
                   properties:
                     settings:
-                      allOf:
-                        - $ref: '#/components/schemas/path_params.Settings'
                       title: settings
+                      $ref: '#/components/schemas/path_params.Settings'
                   title: settings
               unevaluatedProperties: false
               not:
@@ -183,6 +192,12 @@ paths:
                  MessageToSchema wraps properties+oneOf under AllOf.
         required: true
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -198,17 +213,21 @@ paths:
       parameters:
         - name: left.name
           in: query
-          description: The left.name query parameter.
           schema:
             type: string
             title: name
         - name: right.name
           in: query
-          description: The right.name query parameter.
           schema:
             type: string
             title: name
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -236,6 +255,12 @@ paths:
             type: string
             title: author
       responses:
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/google.rpc.Status'
         "200":
           description: Success
           content:
@@ -261,9 +286,33 @@ components:
       type: object
       title: ListBooksResponse
       additionalProperties: false
+    google.protobuf.Any:
+      type: object
+      properties:
+        '@type':
+          type: string
+          description: A URL/resource name that uniquely identifies the type of the serialized message.
+      additionalProperties: true
+      description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
     google.protobuf.Empty:
       type: object
       description: An empty JSON object.
+    google.rpc.Status:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          description: The status code, which should be an enum value of google.rpc.Code.
+        message:
+          type: string
+          description: A developer-facing error message.
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/google.protobuf.Any'
+          description: A list of messages that carry the error details.
+      description: The Status type defines a logical error model suitable for gRPC and REST APIs.
     path_params.Money:
       type: object
       properties:
@@ -279,9 +328,8 @@ components:
           type: string
           title: name
         child:
-          allOf:
-            - $ref: '#/components/schemas/path_params.Node'
           title: child
+          $ref: '#/components/schemas/path_params.Node'
       title: Node
       additionalProperties: false
       description: |-
@@ -299,13 +347,11 @@ components:
       type: object
       properties:
         revenue:
-          allOf:
-            - $ref: '#/components/schemas/path_params.Money'
           title: revenue
+          $ref: '#/components/schemas/path_params.Money'
         cost:
-          allOf:
-            - $ref: '#/components/schemas/path_params.Money'
           title: cost
+          $ref: '#/components/schemas/path_params.Money'
       title: QuoteRequest
       additionalProperties: false
       description: |-
@@ -336,13 +382,11 @@ components:
       type: object
       properties:
         left:
-          allOf:
-            - $ref: '#/components/schemas/path_params.Node'
           title: left
+          $ref: '#/components/schemas/path_params.Node'
         right:
-          allOf:
-            - $ref: '#/components/schemas/path_params.Node'
           title: right
+          $ref: '#/components/schemas/path_params.Node'
       title: TreeRequest
       additionalProperties: false
     path_params.UpdateRequest:
@@ -351,16 +395,14 @@ components:
         - type: object
           properties:
             profile:
-              allOf:
-                - $ref: '#/components/schemas/path_params.Profile'
               title: profile
+              $ref: '#/components/schemas/path_params.Profile'
           title: profile
         - type: object
           properties:
             settings:
-              allOf:
-                - $ref: '#/components/schemas/path_params.Settings'
               title: settings
+              $ref: '#/components/schemas/path_params.Settings'
           title: settings
       unevaluatedProperties: false
       not:
@@ -396,16 +438,14 @@ components:
         - type: object
           properties:
             profile:
-              allOf:
-                - $ref: '#/components/schemas/path_params.Profile'
               title: profile
+              $ref: '#/components/schemas/path_params.Profile'
           title: profile
         - type: object
           properties:
             settings:
-              allOf:
-                - $ref: '#/components/schemas/path_params.Settings'
               title: settings
+              $ref: '#/components/schemas/path_params.Settings'
           title: settings
       unevaluatedProperties: false
       not:

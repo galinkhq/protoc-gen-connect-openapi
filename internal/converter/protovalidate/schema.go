@@ -1,19 +1,23 @@
 package protovalidate
 
 import (
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
 	"log/slog"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	"buf.build/go/protovalidate"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/options"
+	"connectrpc.com/protoc-gen-connect-openapi/internal/converter/util"
+	"github.com/pb33f/go-yaml"
 	"github.com/pb33f/libopenapi/datamodel/high/base"
+	"github.com/pb33f/libopenapi/orderedmap"
 	"github.com/pb33f/libopenapi/utils"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/options"
-	"github.com/sudorandom/protoc-gen-connect-openapi/internal/converter/util"
-	"go.yaml.in/yaml/v4"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -32,35 +36,32 @@ func SchemaWithMessageAnnotations(opts options.Options, schema *base.Schema, des
 		return schema
 	}
 	updateWithCEL(schema, rules.GetCel(), nil, nil)
-	if len(rules.Oneof) > 0 {
-		for _, oneofRule := range rules.GetOneof() {
-			if oneofRule.GetRequired() {
-				var oneOfs []*base.SchemaProxy
-				for _, fieldName := range oneofRule.GetFields() {
-					fieldDesc := desc.Fields().ByName(protoreflect.Name(fieldName))
-					if fieldDesc == nil {
-						opts.Logger.Warn("oneof rule references unknown field", "field", fieldName, "message", desc.FullName())
-						continue
-					}
-					oneOfs = append(oneOfs, base.CreateSchemaProxy(&base.Schema{
-						Required: []string{util.MakeFieldName(opts, fieldDesc)},
-					}))
-				}
-				if len(oneOfs) > 0 {
-					schema.AllOf = append(schema.AllOf, base.CreateSchemaProxy(&base.Schema{
-						OneOf: oneOfs,
-					}))
-				}
+	// Message-level oneof rules group ordinary fields: at most one may be set,
+	// and exactly one when required.
+	for _, oneofRule := range rules.GetOneof() {
+		var fieldNames []string
+		for _, fieldName := range oneofRule.GetFields() {
+			fieldDesc := desc.Fields().ByName(protoreflect.Name(fieldName))
+			if fieldDesc == nil {
+				opts.Logger.Warn("oneof rule references unknown field", "field", fieldName, "message", desc.FullName())
+				continue
 			}
+			fieldNames = append(fieldNames, util.MakeFieldName(opts, fieldDesc))
+		}
+		if len(fieldNames) == 0 {
+			continue
+		}
+		util.AddViolations(schema, util.OneofViolations(fieldNames)...)
+		if oneofRule.GetRequired() {
+			util.AddViolations(schema, util.OneofNoneSet(fieldNames))
+		}
+		if oneofRule.GetRequired() || len(fieldNames) > 1 {
+			schema.Description = util.AppendDescription(schema.Description, util.OneofNote(fieldNames, oneofRule.GetRequired()))
 		}
 	}
 	return schema
 }
 
-// SchemaWithOneofAnnotations applies the rules of a oneof to the schema
-// generated for it. A required oneof must have exactly one member set: each
-// variant requires its member and the variants become a oneOf, which also makes
-// the at-most-one "not" redundant.
 func SchemaWithOneofAnnotations(opts options.Options, group *base.Schema, desc protoreflect.OneofDescriptor) *base.Schema {
 	rules, err := protovalidate.ResolveOneofRules(desc)
 	if err != nil {
@@ -287,7 +288,29 @@ func appendRuleDescription(schema *base.Schema, ruleID, value string) {
 	schema.Description = b.String()
 }
 
+// floatNode renders a float or double the way protojson does: finite values
+// are JSON numbers, while NaN and the infinities are the strings "NaN",
+// "Infinity" and "-Infinity".
+func floatNode(value float64, bitSize int) *yaml.Node {
+	switch {
+	case math.IsNaN(value):
+		return utils.CreateStringNode("NaN")
+	case math.IsInf(value, 1):
+		return utils.CreateStringNode("Infinity")
+	case math.IsInf(value, -1):
+		return utils.CreateStringNode("-Infinity")
+	}
+	return utils.CreateFloatNode(strconv.FormatFloat(value, 'f', -1, bitSize))
+}
+
 func updateSchemaFloat(opts options.Options, schema *base.Schema, constraint *validate.FloatRules) {
+	// Keep constrained fields numeric until their rules also cover ProtoJSON special strings.
+	if schema.Type == nil && len(schema.OneOf) > 0 && (constraint.Const != nil || constraint.LessThan != nil || constraint.GreaterThan != nil ||
+		len(constraint.In) > 0 || len(constraint.NotIn) > 0 || constraint.GetFinite()) {
+		schema.Type = schema.OneOf[0].Schema().Type
+		schema.Format = schema.OneOf[0].Schema().Format
+		schema.OneOf = nil
+	}
 	defer func() {
 		constraint.Const = nil
 		constraint.LessThan = nil
@@ -298,44 +321,51 @@ func updateSchemaFloat(opts options.Options, schema *base.Schema, constraint *va
 	}()
 
 	if constraint.Const != nil {
-		schema.Const = utils.CreateFloatNode(strconv.FormatFloat(float64(*constraint.Const), 'f', -1, 32))
-		switch tt := constraint.LessThan.(type) {
-		case *validate.FloatRules_Lt:
-			v := float64(tt.Lt)
-			schema.ExclusiveMaximum = &base.DynamicValue[bool, float64]{N: 1, B: v}
-		case *validate.FloatRules_Lte:
-			v := float64(tt.Lte)
-			schema.Maximum = &v
+		schema.Const = floatNode(float64(*constraint.Const), 32)
+	}
+	switch tt := constraint.LessThan.(type) {
+	case *validate.FloatRules_Lt:
+		v := float64(tt.Lt)
+		schema.ExclusiveMaximum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+	case *validate.FloatRules_Lte:
+		v := float64(tt.Lte)
+		schema.Maximum = &v
+	}
+	switch tt := constraint.GreaterThan.(type) {
+	case *validate.FloatRules_Gt:
+		v := float64(tt.Gt)
+		schema.ExclusiveMinimum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+	case *validate.FloatRules_Gte:
+		v := float64(tt.Gte)
+		schema.Minimum = &v
+	}
+	if len(constraint.In) > 0 {
+		items := make([]*yaml.Node, len(constraint.In))
+		for i, item := range constraint.In {
+			items[i] = floatNode(float64(item), 32)
 		}
-		switch tt := constraint.GreaterThan.(type) {
-		case *validate.FloatRules_Gt:
-			v := float64(tt.Gt)
-			schema.ExclusiveMinimum = &base.DynamicValue[bool, float64]{N: 1, B: v}
-		case *validate.FloatRules_Gte:
-			v := float64(tt.Gte)
-			schema.Minimum = &v
-		}
-		if len(constraint.In) > 0 {
-			items := make([]*yaml.Node, len(constraint.In))
-			for i, item := range constraint.In {
-				items[i] = utils.CreateStringNode(strconv.FormatFloat(float64(item), 'f', -1, 32))
-			}
-			schema.Enum = items
-		}
+		schema.Enum = items
 	}
 	if len(constraint.NotIn) > 0 {
 		items := make([]*yaml.Node, len(constraint.NotIn))
 		for i, item := range constraint.NotIn {
-			items[i] = utils.CreateStringNode(strconv.FormatFloat(float64(item), 'f', -1, 32))
+			items[i] = floatNode(float64(item), 32)
 		}
 		schema.Not = base.CreateSchemaProxy(&base.Schema{Type: schema.Type, Enum: items})
 	}
 	for _, item := range constraint.Example {
-		schema.Examples = append(schema.Examples, utils.CreateStringNode(strconv.FormatFloat(float64(item), 'f', -1, 32)))
+		schema.Examples = append(schema.Examples, floatNode(float64(item), 32))
 	}
 }
 
 func updateSchemaDouble(opts options.Options, schema *base.Schema, constraint *validate.DoubleRules) {
+	// Numeric bounds do not constrain strings in JSON Schema.
+	if schema.Type == nil && len(schema.OneOf) > 0 && (constraint.Const != nil || constraint.LessThan != nil || constraint.GreaterThan != nil ||
+		len(constraint.In) > 0 || len(constraint.NotIn) > 0 || constraint.GetFinite()) {
+		schema.Type = schema.OneOf[0].Schema().Type
+		schema.Format = schema.OneOf[0].Schema().Format
+		schema.OneOf = nil
+	}
 	defer func() {
 		constraint.Const = nil
 		constraint.LessThan = nil
@@ -346,7 +376,7 @@ func updateSchemaDouble(opts options.Options, schema *base.Schema, constraint *v
 	}()
 
 	if constraint.Const != nil {
-		schema.Const = utils.CreateFloatNode(strconv.FormatFloat(float64(*constraint.Const), 'f', -1, 64))
+		schema.Const = floatNode(float64(*constraint.Const), 64)
 	}
 	switch tt := constraint.LessThan.(type) {
 	case *validate.DoubleRules_Lt:
@@ -367,19 +397,19 @@ func updateSchemaDouble(opts options.Options, schema *base.Schema, constraint *v
 	if len(constraint.In) > 0 {
 		items := make([]*yaml.Node, len(constraint.In))
 		for i, item := range constraint.In {
-			items[i] = utils.CreateStringNode(strconv.FormatFloat(float64(item), 'f', -1, 64))
+			items[i] = floatNode(float64(item), 64)
 		}
 		schema.Enum = items
 	}
 	if len(constraint.NotIn) > 0 {
 		items := make([]*yaml.Node, len(constraint.NotIn))
 		for i, item := range constraint.NotIn {
-			items[i] = utils.CreateStringNode(strconv.FormatFloat(float64(item), 'f', -1, 64))
+			items[i] = floatNode(float64(item), 64)
 		}
 		schema.Not = base.CreateSchemaProxy(&base.Schema{Type: schema.Type, Enum: items})
 	}
 	for _, item := range constraint.Example {
-		schema.Examples = append(schema.Examples, utils.CreateStringNode(strconv.FormatFloat(float64(item), 'f', -1, 64)))
+		schema.Examples = append(schema.Examples, floatNode(float64(item), 64))
 	}
 }
 
@@ -442,40 +472,38 @@ func updateSchemaInt64(opts options.Options, schema *base.Schema, constraint *va
 	}()
 
 	if constraint.Const != nil {
-		schema.Const = utils.CreateIntNode(strconv.FormatInt(int64(*constraint.Const), 10))
+		schema.Const = utils.CreateStringNode(strconv.FormatInt(int64(*constraint.Const), 10))
 	}
+	// 64-bit integers are JSON strings, and minimum/maximum don't apply to
+	// strings, so range rules are described instead.
 	switch tt := constraint.LessThan.(type) {
 	case *validate.Int64Rules_Lt:
-		v := float64(tt.Lt)
-		schema.ExclusiveMaximum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+		appendRuleDescription(schema, "int64.lt", strconv.FormatInt(int64(tt.Lt), 10))
 	case *validate.Int64Rules_Lte:
-		v := float64(tt.Lte)
-		schema.Maximum = &v
+		appendRuleDescription(schema, "int64.lte", strconv.FormatInt(int64(tt.Lte), 10))
 	}
 	switch tt := constraint.GreaterThan.(type) {
 	case *validate.Int64Rules_Gt:
-		v := float64(tt.Gt)
-		schema.ExclusiveMinimum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+		appendRuleDescription(schema, "int64.gt", strconv.FormatInt(int64(tt.Gt), 10))
 	case *validate.Int64Rules_Gte:
-		v := float64(tt.Gte)
-		schema.Minimum = &v
+		appendRuleDescription(schema, "int64.gte", strconv.FormatInt(int64(tt.Gte), 10))
 	}
 	if len(constraint.In) > 0 {
 		items := make([]*yaml.Node, len(constraint.In))
 		for i, item := range constraint.In {
-			items[i] = utils.CreateIntNode(strconv.FormatInt(item, 10))
+			items[i] = utils.CreateStringNode(strconv.FormatInt(item, 10))
 		}
 		schema.Enum = items
 	}
 	if len(constraint.NotIn) > 0 {
 		items := make([]*yaml.Node, len(constraint.NotIn))
 		for i, item := range constraint.NotIn {
-			items[i] = utils.CreateIntNode(strconv.FormatInt(item, 10))
+			items[i] = utils.CreateStringNode(strconv.FormatInt(item, 10))
 		}
 		schema.Not = base.CreateSchemaProxy(&base.Schema{Type: schema.Type, Enum: items})
 	}
 	for _, item := range constraint.Example {
-		schema.Examples = append(schema.Examples, utils.CreateIntNode(strconv.FormatInt(item, 10)))
+		schema.Examples = append(schema.Examples, utils.CreateStringNode(strconv.FormatInt(item, 10)))
 	}
 }
 
@@ -511,19 +539,19 @@ func updateSchemaUint32(opts options.Options, schema *base.Schema, constraint *v
 	if len(constraint.In) > 0 {
 		items := make([]*yaml.Node, len(constraint.In))
 		for i, item := range constraint.In {
-			items[i] = utils.CreateStringNode(strconv.FormatUint(uint64(item), 10))
+			items[i] = utils.CreateIntNode(strconv.FormatUint(uint64(item), 10))
 		}
 		schema.Enum = items
 	}
 	if len(constraint.NotIn) > 0 {
 		items := make([]*yaml.Node, len(constraint.NotIn))
 		for i, item := range constraint.NotIn {
-			items[i] = utils.CreateStringNode(strconv.FormatUint(uint64(item), 10))
+			items[i] = utils.CreateIntNode(strconv.FormatUint(uint64(item), 10))
 		}
 		schema.Not = base.CreateSchemaProxy(&base.Schema{Type: schema.Type, Enum: items})
 	}
 	for _, item := range constraint.Example {
-		schema.Examples = append(schema.Examples, utils.CreateStringNode(strconv.FormatUint(uint64(item), 10)))
+		schema.Examples = append(schema.Examples, utils.CreateIntNode(strconv.FormatUint(uint64(item), 10)))
 	}
 }
 
@@ -538,23 +566,21 @@ func updateSchemaUint64(opts options.Options, schema *base.Schema, constraint *v
 	}()
 
 	if constraint.Const != nil {
-		schema.Const = utils.CreateIntNode(strconv.FormatUint(uint64(*constraint.Const), 10))
+		schema.Const = utils.CreateStringNode(strconv.FormatUint(uint64(*constraint.Const), 10))
 	}
+	// 64-bit integers are JSON strings, and minimum/maximum don't apply to
+	// strings, so range rules are described instead.
 	switch tt := constraint.LessThan.(type) {
 	case *validate.UInt64Rules_Lt:
-		v := float64(tt.Lt)
-		schema.ExclusiveMaximum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+		appendRuleDescription(schema, "uint64.lt", strconv.FormatUint(uint64(tt.Lt), 10))
 	case *validate.UInt64Rules_Lte:
-		v := float64(tt.Lte)
-		schema.Maximum = &v
+		appendRuleDescription(schema, "uint64.lte", strconv.FormatUint(uint64(tt.Lte), 10))
 	}
 	switch tt := constraint.GreaterThan.(type) {
 	case *validate.UInt64Rules_Gt:
-		v := float64(tt.Gt)
-		schema.ExclusiveMinimum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+		appendRuleDescription(schema, "uint64.gt", strconv.FormatUint(uint64(tt.Gt), 10))
 	case *validate.UInt64Rules_Gte:
-		v := float64(tt.Gte)
-		schema.Minimum = &v
+		appendRuleDescription(schema, "uint64.gte", strconv.FormatUint(uint64(tt.Gte), 10))
 	}
 	if len(constraint.In) > 0 {
 		items := make([]*yaml.Node, len(constraint.In))
@@ -634,40 +660,38 @@ func updateSchemaSint64(opts options.Options, schema *base.Schema, constraint *v
 	}()
 
 	if constraint.Const != nil {
-		schema.Const = utils.CreateIntNode(strconv.FormatInt(*constraint.Const, 10))
+		schema.Const = utils.CreateStringNode(strconv.FormatInt(*constraint.Const, 10))
 	}
+	// 64-bit integers are JSON strings, and minimum/maximum don't apply to
+	// strings, so range rules are described instead.
 	switch tt := constraint.LessThan.(type) {
 	case *validate.SInt64Rules_Lt:
-		v := float64(tt.Lt)
-		schema.ExclusiveMaximum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+		appendRuleDescription(schema, "sint64.lt", strconv.FormatInt(int64(tt.Lt), 10))
 	case *validate.SInt64Rules_Lte:
-		v := float64(tt.Lte)
-		schema.Maximum = &v
+		appendRuleDescription(schema, "sint64.lte", strconv.FormatInt(int64(tt.Lte), 10))
 	}
 	switch tt := constraint.GreaterThan.(type) {
 	case *validate.SInt64Rules_Gt:
-		v := float64(tt.Gt)
-		schema.ExclusiveMinimum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+		appendRuleDescription(schema, "sint64.gt", strconv.FormatInt(int64(tt.Gt), 10))
 	case *validate.SInt64Rules_Gte:
-		v := float64(tt.Gte)
-		schema.Minimum = &v
+		appendRuleDescription(schema, "sint64.gte", strconv.FormatInt(int64(tt.Gte), 10))
 	}
 	if len(constraint.In) > 0 {
 		items := make([]*yaml.Node, len(constraint.In))
 		for i, item := range constraint.In {
-			items[i] = utils.CreateIntNode(strconv.FormatInt(item, 10))
+			items[i] = utils.CreateStringNode(strconv.FormatInt(item, 10))
 		}
 		schema.Enum = items
 	}
 	if len(constraint.NotIn) > 0 {
 		items := make([]*yaml.Node, len(constraint.NotIn))
 		for i, item := range constraint.NotIn {
-			items[i] = utils.CreateIntNode(strconv.FormatInt(item, 10))
+			items[i] = utils.CreateStringNode(strconv.FormatInt(item, 10))
 		}
 		schema.Not = base.CreateSchemaProxy(&base.Schema{Type: schema.Type, Enum: items})
 	}
 	for _, item := range constraint.Example {
-		schema.Examples = append(schema.Examples, utils.CreateIntNode(strconv.FormatInt(item, 10)))
+		schema.Examples = append(schema.Examples, utils.CreateStringNode(strconv.FormatInt(item, 10)))
 	}
 }
 
@@ -703,19 +727,19 @@ func updateSchemaFixed32(opts options.Options, schema *base.Schema, constraint *
 	if len(constraint.In) > 0 {
 		items := make([]*yaml.Node, len(constraint.In))
 		for i, item := range constraint.In {
-			items[i] = utils.CreateStringNode(strconv.FormatUint(uint64(item), 10))
+			items[i] = utils.CreateIntNode(strconv.FormatUint(uint64(item), 10))
 		}
 		schema.Enum = items
 	}
 	if len(constraint.NotIn) > 0 {
 		items := make([]*yaml.Node, len(constraint.NotIn))
 		for i, item := range constraint.NotIn {
-			items[i] = utils.CreateStringNode(strconv.FormatUint(uint64(item), 10))
+			items[i] = utils.CreateIntNode(strconv.FormatUint(uint64(item), 10))
 		}
 		schema.Not = base.CreateSchemaProxy(&base.Schema{Type: schema.Type, Enum: items})
 	}
 	for _, item := range constraint.Example {
-		schema.Examples = append(schema.Examples, utils.CreateStringNode(strconv.FormatUint(uint64(item), 10)))
+		schema.Examples = append(schema.Examples, utils.CreateIntNode(strconv.FormatUint(uint64(item), 10)))
 	}
 }
 
@@ -730,23 +754,21 @@ func updateSchemaFixed64(opts options.Options, schema *base.Schema, constraint *
 	}()
 
 	if constraint.Const != nil {
-		schema.Const = utils.CreateIntNode(strconv.FormatUint(*constraint.Const, 10))
+		schema.Const = utils.CreateStringNode(strconv.FormatUint(*constraint.Const, 10))
 	}
+	// 64-bit integers are JSON strings, and minimum/maximum don't apply to
+	// strings, so range rules are described instead.
 	switch tt := constraint.LessThan.(type) {
 	case *validate.Fixed64Rules_Lt:
-		v := float64(tt.Lt)
-		schema.ExclusiveMaximum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+		appendRuleDescription(schema, "fixed64.lt", strconv.FormatUint(uint64(tt.Lt), 10))
 	case *validate.Fixed64Rules_Lte:
-		v := float64(tt.Lte)
-		schema.Maximum = &v
+		appendRuleDescription(schema, "fixed64.lte", strconv.FormatUint(uint64(tt.Lte), 10))
 	}
 	switch tt := constraint.GreaterThan.(type) {
 	case *validate.Fixed64Rules_Gt:
-		v := float64(tt.Gt)
-		schema.ExclusiveMinimum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+		appendRuleDescription(schema, "fixed64.gt", strconv.FormatUint(uint64(tt.Gt), 10))
 	case *validate.Fixed64Rules_Gte:
-		v := float64(tt.Gte)
-		schema.Minimum = &v
+		appendRuleDescription(schema, "fixed64.gte", strconv.FormatUint(uint64(tt.Gte), 10))
 	}
 	if len(constraint.In) > 0 {
 		items := make([]*yaml.Node, len(constraint.In))
@@ -826,40 +848,38 @@ func updateSchemaSfixed64(opts options.Options, schema *base.Schema, constraint 
 	}()
 
 	if constraint.Const != nil {
-		schema.Const = utils.CreateIntNode(strconv.FormatInt(*constraint.Const, 10))
+		schema.Const = utils.CreateStringNode(strconv.FormatInt(*constraint.Const, 10))
 	}
+	// 64-bit integers are JSON strings, and minimum/maximum don't apply to
+	// strings, so range rules are described instead.
 	switch tt := constraint.LessThan.(type) {
 	case *validate.SFixed64Rules_Lt:
-		v := float64(tt.Lt)
-		schema.ExclusiveMaximum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+		appendRuleDescription(schema, "sfixed64.lt", strconv.FormatInt(int64(tt.Lt), 10))
 	case *validate.SFixed64Rules_Lte:
-		v := float64(tt.Lte)
-		schema.Maximum = &v
+		appendRuleDescription(schema, "sfixed64.lte", strconv.FormatInt(int64(tt.Lte), 10))
 	}
 	switch tt := constraint.GreaterThan.(type) {
 	case *validate.SFixed64Rules_Gt:
-		v := float64(tt.Gt)
-		schema.ExclusiveMinimum = &base.DynamicValue[bool, float64]{N: 1, B: v}
+		appendRuleDescription(schema, "sfixed64.gt", strconv.FormatInt(int64(tt.Gt), 10))
 	case *validate.SFixed64Rules_Gte:
-		v := float64(tt.Gte)
-		schema.Minimum = &v
+		appendRuleDescription(schema, "sfixed64.gte", strconv.FormatInt(int64(tt.Gte), 10))
 	}
 	if len(constraint.In) > 0 {
 		items := make([]*yaml.Node, len(constraint.In))
 		for i, item := range constraint.In {
-			items[i] = utils.CreateIntNode(strconv.FormatInt(item, 10))
+			items[i] = utils.CreateStringNode(strconv.FormatInt(item, 10))
 		}
 		schema.Enum = items
 	}
 	if len(constraint.NotIn) > 0 {
 		items := make([]*yaml.Node, len(constraint.NotIn))
 		for i, item := range constraint.NotIn {
-			items[i] = utils.CreateIntNode(strconv.FormatInt(item, 10))
+			items[i] = utils.CreateStringNode(strconv.FormatInt(item, 10))
 		}
 		schema.Not = base.CreateSchemaProxy(&base.Schema{Type: schema.Type, Enum: items})
 	}
 	for _, item := range constraint.Example {
-		schema.Examples = append(schema.Examples, utils.CreateIntNode(strconv.FormatInt(item, 10)))
+		schema.Examples = append(schema.Examples, utils.CreateStringNode(strconv.FormatInt(item, 10)))
 	}
 }
 
@@ -996,69 +1016,35 @@ func updateSchemaString(opts options.Options, schema *base.Schema, constraint *v
 }
 
 func updateSchemaBytes(opts options.Options, schema *base.Schema, constraint *validate.BytesRules) {
+	// Bytes travel as base64 text, so values are encoded to match. Length,
+	// pattern and IP rules apply to the decoded bytes and can't be checked on
+	// the text, so they're left to the description.
 	defer func() {
 		constraint.Const = nil
-		constraint.Len = nil
-		constraint.MinLen = nil
-		constraint.MaxLen = nil
-		constraint.Pattern = nil
 		constraint.In = nil
 		constraint.NotIn = nil
 		constraint.Example = nil
 	}()
 
 	if constraint.Const != nil {
-		schema.Const = utils.CreateStringNode(string(constraint.Const))
-	}
-	if constraint.Len != nil {
-		v := int64(*constraint.Len)
-		schema.MaxLength = &v
-		schema.MinLength = &v
-	}
-	if constraint.MinLen != nil {
-		v := int64(*constraint.MinLen)
-		schema.MinLength = &v
-	}
-	if constraint.MaxLen != nil {
-		v := int64(*constraint.MaxLen)
-		schema.MaxLength = &v
-	}
-	if constraint.Pattern != nil {
-		schema.Pattern = *constraint.Pattern
+		schema.Const = utils.CreateStringNode(base64.StdEncoding.EncodeToString(constraint.Const))
 	}
 	if len(constraint.In) > 0 {
 		items := make([]*yaml.Node, len(constraint.In))
 		for i, item := range constraint.In {
-			items[i] = utils.CreateStringNode(string(item))
+			items[i] = utils.CreateStringNode(base64.StdEncoding.EncodeToString(item))
 		}
 		schema.Enum = items
 	}
 	if len(constraint.NotIn) > 0 {
 		items := make([]*yaml.Node, len(constraint.NotIn))
 		for i, item := range constraint.NotIn {
-			items[i] = utils.CreateStringNode(string(item))
+			items[i] = utils.CreateStringNode(base64.StdEncoding.EncodeToString(item))
 		}
 		schema.Not = base.CreateSchemaProxy(&base.Schema{Type: schema.Type, Enum: items})
 	}
-	switch v := constraint.WellKnown.(type) {
-	case *validate.BytesRules_Ip:
-		if v.Ip {
-			schema.Format = "ip"
-			constraint.ClearWellKnown()
-		}
-	case *validate.BytesRules_Ipv4:
-		if v.Ipv4 {
-			schema.Format = "ipv4"
-			constraint.ClearWellKnown()
-		}
-	case *validate.BytesRules_Ipv6:
-		if v.Ipv6 {
-			schema.Format = "ipv6"
-			constraint.ClearWellKnown()
-		}
-	}
 	for _, item := range constraint.Example {
-		schema.Examples = append(schema.Examples, utils.CreateStringNode(string(item)))
+		schema.Examples = append(schema.Examples, utils.CreateStringNode(base64.StdEncoding.EncodeToString(item)))
 	}
 }
 
@@ -1071,9 +1057,8 @@ func updateSchemaEnum(opts options.Options, schema *base.Schema, constraint *val
 		constraint.Example = nil
 	}()
 
-	if constraint.DefinedOnly != nil && *constraint.DefinedOnly {
-		appendRuleDescription(schema, "enum.defined_only", "true")
-	}
+	// defined_only needs no output: the referenced enum schema already lists
+	// exactly the defined values.
 
 	if desc == nil || desc.Enum() == nil {
 		// Not an enum, nothing to do.
@@ -1173,21 +1158,28 @@ func updateSchemaAny(opts options.Options, schema *base.Schema, constraint *vali
 		constraint.In = nil
 		constraint.NotIn = nil
 	}()
+	if len(constraint.In) == 0 && len(constraint.NotIn) == 0 {
+		return
+	}
 
+	// The rules constrain the type URL, which protojson writes as "@type".
+	typeURL := &base.Schema{Type: []string{"string"}}
 	if len(constraint.In) > 0 {
-		items := make([]*yaml.Node, len(constraint.In))
-		for i, item := range constraint.In {
-			items[i] = utils.CreateStringNode(item)
+		for _, item := range constraint.In {
+			typeURL.Enum = append(typeURL.Enum, utils.CreateStringNode(item))
 		}
-		schema.Enum = items
 	}
 	if len(constraint.NotIn) > 0 {
-		items := make([]*yaml.Node, len(constraint.NotIn))
-		for i, item := range constraint.NotIn {
-			items[i] = utils.CreateStringNode(item)
+		notIn := &base.Schema{}
+		for _, item := range constraint.NotIn {
+			notIn.Enum = append(notIn.Enum, utils.CreateStringNode(item))
 		}
-		schema.Not = base.CreateSchemaProxy(&base.Schema{Type: schema.Type, Enum: items})
+		typeURL.Not = base.CreateSchemaProxy(notIn)
 	}
+	if schema.Properties == nil {
+		schema.Properties = orderedmap.New[string, *base.SchemaProxy]()
+	}
+	schema.Properties.Set("@type", base.CreateSchemaProxy(typeURL))
 }
 
 func updateSchemaDuration(opts options.Options, schema *base.Schema, constraint *validate.DurationRules) {
@@ -1201,44 +1193,44 @@ func updateSchemaDuration(opts options.Options, schema *base.Schema, constraint 
 	}()
 
 	if constraint.Const != nil {
-		schema.Const = utils.CreateStringNode(constraint.Const.AsDuration().String())
+		schema.Const = utils.CreateStringNode(durationJSON(constraint.Const))
 	}
 	switch tt := constraint.GreaterThan.(type) {
 	case *validate.DurationRules_Gt:
 		if tt.Gt != nil {
-			appendRuleDescription(schema, "duration.gt", tt.Gt.AsDuration().String())
+			appendRuleDescription(schema, "duration.gt", durationJSON(tt.Gt))
 		}
 	case *validate.DurationRules_Gte:
 		if tt.Gte != nil {
-			appendRuleDescription(schema, "duration.gte", tt.Gte.AsDuration().String())
+			appendRuleDescription(schema, "duration.gte", durationJSON(tt.Gte))
 		}
 	}
 	switch tt := constraint.LessThan.(type) {
 	case *validate.DurationRules_Lt:
 		if tt.Lt != nil {
-			appendRuleDescription(schema, "duration.lt", tt.Lt.AsDuration().String())
+			appendRuleDescription(schema, "duration.lt", durationJSON(tt.Lt))
 		}
 	case *validate.DurationRules_Lte:
 		if tt.Lte != nil {
-			appendRuleDescription(schema, "duration.lte", tt.Lte.AsDuration().String())
+			appendRuleDescription(schema, "duration.lte", durationJSON(tt.Lte))
 		}
 	}
 	if len(constraint.In) > 0 {
 		items := make([]*yaml.Node, len(constraint.In))
 		for i, item := range constraint.In {
-			items[i] = utils.CreateStringNode(item.AsDuration().String())
+			items[i] = utils.CreateStringNode(durationJSON(item))
 		}
 		schema.Enum = items
 	}
 	if len(constraint.NotIn) > 0 {
 		items := make([]*yaml.Node, len(constraint.NotIn))
 		for i, item := range constraint.NotIn {
-			items[i] = utils.CreateStringNode(item.AsDuration().String())
+			items[i] = utils.CreateStringNode(durationJSON(item))
 		}
 		schema.Not = base.CreateSchemaProxy(&base.Schema{Type: schema.Type, Enum: items})
 	}
 	for _, item := range constraint.Example {
-		schema.Examples = append(schema.Examples, utils.CreateStringNode(item.AsDuration().String()))
+		schema.Examples = append(schema.Examples, utils.CreateStringNode(durationJSON(item)))
 	}
 }
 
@@ -1248,10 +1240,10 @@ func updateSchemaTimestamp(opts options.Options, schema *base.Schema, constraint
 		constraint.Example = nil
 	}()
 	if constraint.Const != nil {
-		schema.Const = utils.CreateStringNode(constraint.Const.AsTime().String())
+		schema.Const = utils.CreateStringNode(timestampJSON(constraint.Const))
 	}
 	for _, item := range constraint.Example {
-		schema.Examples = append(schema.Examples, utils.CreateStringNode(item.AsTime().String()))
+		schema.Examples = append(schema.Examples, utils.CreateStringNode(timestampJSON(item)))
 	}
 }
 
@@ -1289,6 +1281,29 @@ func reparseUnrecognized(
 	return nil
 }
 
+// durationJSON formats a Duration the way protojson writes it, e.g. "1.5s".
+func durationJSON(d *durationpb.Duration) string {
+	return protoJSONString(d)
+}
+
+// timestampJSON formats a Timestamp the way protojson writes it (RFC 3339 in
+// UTC).
+func timestampJSON(t *timestamppb.Timestamp) string {
+	return protoJSONString(t)
+}
+
+func protoJSONString(msg proto.Message) string {
+	data, err := protojson.Marshal(msg)
+	if err != nil {
+		return fmt.Sprint(msg)
+	}
+	var value string
+	if err := json.Unmarshal(data, &value); err != nil {
+		return string(data)
+	}
+	return value
+}
+
 func formatProtoreflectValue(val protoreflect.Value, fieldDesc protoreflect.FieldDescriptor) string {
 	switch v := val.Interface().(type) {
 	case protoreflect.List:
@@ -1309,17 +1324,17 @@ func formatProtoreflectValue(val protoreflect.Value, fieldDesc protoreflect.Fiel
 	case string:
 		return strconv.Quote(v)
 	case *durationpb.Duration:
-		return v.AsDuration().String()
+		return durationJSON(v)
 	case *timestamppb.Timestamp:
 		// RFC3339Nano for OpenAPI compatibility
-		return v.AsTime().Format(time.RFC3339Nano)
+		return timestampJSON(v)
 	case proto.Message:
 		// Special handling for Duration and Timestamp proto messages
 		switch msg := v.(type) {
 		case *durationpb.Duration:
-			return msg.AsDuration().String()
+			return durationJSON(msg)
 		case *timestamppb.Timestamp:
-			return msg.AsTime().Format(time.RFC3339Nano)
+			return timestampJSON(msg)
 		default:
 			data, _ := protojson.Marshal(msg)
 			return string(data)
@@ -1327,10 +1342,10 @@ func formatProtoreflectValue(val protoreflect.Value, fieldDesc protoreflect.Fiel
 	case protoreflect.Message:
 		// Try to convert to well-known types
 		if m, ok := v.Interface().(*durationpb.Duration); ok {
-			return m.AsDuration().String()
+			return durationJSON(m)
 		}
 		if m, ok := v.Interface().(*timestamppb.Timestamp); ok {
-			return m.AsTime().Format(time.RFC3339Nano)
+			return timestampJSON(m)
 		}
 		data, _ := protojson.Marshal(val.Message().Interface())
 		return string(data)

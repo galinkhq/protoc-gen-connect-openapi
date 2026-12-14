@@ -30,7 +30,6 @@
           {
             "name": "endTime",
             "in": "query",
-            "description": "The endTime query parameter.",
             "schema": {
               "type": "string",
               "examples": [
@@ -46,7 +45,7 @@
             "description": "How long to wait for events before giving up.",
             "schema": {
               "type": "string",
-              "format": "duration"
+              "pattern": "^-?[0-9]+(\\.[0-9]{1,9})?s$"
             }
           },
           {
@@ -54,11 +53,24 @@
             "in": "query",
             "description": "Only return events with this label.",
             "schema": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             }
           }
         ],
         "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Success",
             "content": {
@@ -75,12 +87,26 @@
   },
   "components": {
     "schemas": {
+      "google.protobuf.Any": {
+        "type": "object",
+        "properties": {
+          "@type": {
+            "type": "string",
+            "description": "A URL/resource name that uniquely identifies the type of the serialized message."
+          }
+        },
+        "additionalProperties": true,
+        "description": "Contains an arbitrary serialized message along with a @type that describes the type of the serialized message."
+      },
       "google.protobuf.Duration": {
         "type": "string",
-        "format": "duration"
+        "pattern": "^-?[0-9]+(\\.[0-9]{1,9})?s$"
       },
       "google.protobuf.StringValue": {
-        "type": "string"
+        "type": [
+          "string",
+          "null"
+        ]
       },
       "google.protobuf.Timestamp": {
         "type": "string",
@@ -90,17 +116,35 @@
         ],
         "format": "date-time"
       },
+      "google.rpc.Status": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The status code, which should be an enum value of google.rpc.Code."
+          },
+          "message": {
+            "type": "string",
+            "description": "A developer-facing error message."
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/google.protobuf.Any"
+            },
+            "description": "A list of messages that carry the error details."
+          }
+        },
+        "description": "The Status type defines a logical error model suitable for gRPC and REST APIs."
+      },
       "well_known_type_descriptions_omit.Event": {
         "type": "object",
         "properties": {
           "createTime": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/google.protobuf.Timestamp"
-              }
-            ],
             "title": "create_time",
-            "description": "When the event happened."
+            "description": "When the event happened.",
+            "$ref": "#/components/schemas/google.protobuf.Timestamp"
           }
         },
         "title": "Event",
@@ -110,39 +154,23 @@
         "type": "object",
         "properties": {
           "startTime": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/google.protobuf.Timestamp"
-              }
-            ],
             "title": "start_time",
-            "description": "Only return events that happened at or after this time."
+            "description": "Only return events that happened at or after this time.",
+            "$ref": "#/components/schemas/google.protobuf.Timestamp"
           },
           "endTime": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/google.protobuf.Timestamp"
-              }
-            ],
-            "title": "end_time"
+            "title": "end_time",
+            "$ref": "#/components/schemas/google.protobuf.Timestamp"
           },
           "timeout": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/google.protobuf.Duration"
-              }
-            ],
             "title": "timeout",
-            "description": "How long to wait for events before giving up."
+            "description": "How long to wait for events before giving up.",
+            "$ref": "#/components/schemas/google.protobuf.Duration"
           },
           "label": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/google.protobuf.StringValue"
-              }
-            ],
             "title": "label",
-            "description": "Only return events with this label."
+            "description": "Only return events with this label.",
+            "$ref": "#/components/schemas/google.protobuf.StringValue"
           }
         },
         "title": "ListEventsRequest",

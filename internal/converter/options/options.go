@@ -18,9 +18,6 @@ type Feature string
 const (
 	FeatureGoogleAPIHTTP Feature = "google.api.http"
 	FeatureConnectRPC    Feature = "connectrpc"
-	FeatureTwirp         Feature = "twirp"
-	FeatureGnostic       Feature = "gnostic"
-	FeatureProtovalidate Feature = "protovalidate"
 )
 
 const (
@@ -55,6 +52,28 @@ func ParseWellKnownTypeDescriptionMode(s string) (WellKnownTypeDescriptionMode, 
 	}
 }
 
+// CompatMode adjusts the output for tooling that doesn't fully support the
+// OpenAPI version being generated.
+type CompatMode string
+
+const (
+	// CompatNone generates plain OpenAPI 3.1.
+	CompatNone CompatMode = ""
+	// CompatOpenAPI30 shapes the output for tooling written against OpenAPI
+	// 3.0, e.g. wrapping a $ref that has sibling keywords in allOf, since 3.0
+	// tools ignore those siblings.
+	CompatOpenAPI30 CompatMode = "openapi-3.0"
+)
+
+func ParseCompatMode(s string) (CompatMode, error) {
+	switch CompatMode(s) {
+	case CompatOpenAPI30:
+		return CompatOpenAPI30, nil
+	default:
+		return "", fmt.Errorf("compat must be openapi-3.0, not '%s'", s)
+	}
+}
+
 type Options struct {
 	// Format is 'yaml', 'json' or 'jsonschema' and is the format of the output file(s).
 	// 'yaml' and 'json' render an OpenAPI document; 'jsonschema' renders a standalone
@@ -84,6 +103,9 @@ type Options struct {
 	TrimUnusedTypes bool
 	// WithProtoAnnotations will add some protobuf annotations for descriptions
 	WithProtoAnnotations bool
+	// Compat adjusts the output for tooling that doesn't fully support
+	// OpenAPI 3.1.
+	Compat CompatMode
 	// WellKnownTypeDescriptions controls how comments for well-known types are rendered.
 	// The comments on these types document the protobuf representation, which often does not
 	// match the JSON representation that the generated schema describes.
@@ -97,10 +119,6 @@ type Options struct {
 	WithoutFieldBehaviorPrefixes bool
 	// WithServiceDescriptions set to true will cause service names and their comments to be added to the end of info.description.
 	WithServiceDescriptions bool
-	// IgnoreGoogleapiHTTP set to true will cause service to always generate OpenAPI specs for connect endpoints, and ignore any google.api.http options.
-	IgnoreGoogleapiHTTP bool
-	// OnlyGoogleapiHTTP set to true will only generate OpenAPI specs for methods with explicit google.api.http annotations. Methods without google.api.http will be skipped.
-	OnlyGoogleapiHTTP bool
 	// Services filters which services will be used for generating OpenAPI spec.
 	Services []*glob.Pattern
 	// ShortServiceTags uses the short service name (Name()) instead of the full name (FullName()) for OpenAPI tags.
@@ -134,6 +152,7 @@ type Options struct {
 	Logger *slog.Logger
 }
 
+// FeatureEnabled reports whether a feature is on.
 func (opts Options) FeatureEnabled(feature Feature) bool {
 	return opts.EnabledFeatures[feature]
 }
@@ -154,7 +173,7 @@ func (opts *Options) EnableFeatures(features ...Feature) error {
 	enabledFeatures := make(map[Feature]bool)
 	for _, feature := range features {
 		switch feature {
-		case FeatureGoogleAPIHTTP, FeatureConnectRPC, FeatureTwirp, FeatureGnostic, FeatureProtovalidate:
+		case FeatureGoogleAPIHTTP, FeatureConnectRPC:
 			enabledFeatures[feature] = true
 		default:
 			return fmt.Errorf("invalid feature: '%s'", feature)
@@ -173,8 +192,6 @@ func NewOptions() Options {
 		EnabledFeatures: map[Feature]bool{
 			FeatureConnectRPC:    true,
 			FeatureGoogleAPIHTTP: true,
-			FeatureGnostic:       true,
-			FeatureProtovalidate: true,
 		},
 		AsyncAPIChannelTemplate:   "/ws/{package}.{service}/{method}",
 		WellKnownTypeDescriptions: WellKnownTypeDescriptionsConcise,
@@ -219,6 +236,12 @@ func FromString(s string) (Options, error) {
 				return opts, err
 			}
 			opts.WellKnownTypeDescriptions = mode
+		case strings.HasPrefix(param, "compat="):
+			mode, err := ParseCompatMode(param[len("compat="):])
+			if err != nil {
+				return opts, err
+			}
+			opts.Compat = mode
 		case param == "trim-unused-types":
 			opts.TrimUnusedTypes = true
 		case param == "fully-qualified-message-names":
@@ -229,10 +252,6 @@ func FromString(s string) (Options, error) {
 			opts.WithoutFieldBehaviorPrefixes = true
 		case param == "with-service-descriptions":
 			opts.WithServiceDescriptions = true
-		case param == "ignore-googleapi-http":
-			opts.IgnoreGoogleapiHTTP = true
-		case param == "only-googleapi-http":
-			opts.OnlyGoogleapiHTTP = true
 		case param == "short-service-tags":
 			opts.ShortServiceTags = true
 		case param == "short-operation-ids":
@@ -329,20 +348,10 @@ func FromString(s string) (Options, error) {
 	if len(contentTypes) > 0 {
 		opts.ContentTypes = contentTypes
 	}
-	if opts.IgnoreGoogleapiHTTP {
-		opts.Logger.Debug("Ignoring google.api.http")
-		opts.EnabledFeatures[FeatureGoogleAPIHTTP] = false
-	}
-	if opts.OnlyGoogleapiHTTP {
-		opts.Logger.Debug("Only google.api.http enabled")
-		opts.EnabledFeatures[FeatureConnectRPC] = false
-		opts.EnabledFeatures[FeatureTwirp] = false
-		opts.EnabledFeatures[FeatureGoogleAPIHTTP] = true
-	}
 	opts.Logger.Debug("Enabled features before final check", "features", opts.EnabledFeatures)
-	hasProtocolFeature := opts.FeatureEnabled(FeatureConnectRPC) || opts.FeatureEnabled(FeatureGoogleAPIHTTP) || opts.FeatureEnabled(FeatureTwirp)
+	hasProtocolFeature := opts.FeatureEnabled(FeatureConnectRPC) || opts.FeatureEnabled(FeatureGoogleAPIHTTP)
 	if !hasProtocolFeature {
-		return opts, errors.New("at least one protocol feature (connectrpc, google.api.http, or twirp) must be enabled")
+		return opts, errors.New("at least one protocol feature (connectrpc or google.api.http) must be enabled")
 	}
 	return opts, nil
 }

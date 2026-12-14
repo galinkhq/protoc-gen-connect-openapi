@@ -2,7 +2,6 @@ cases:
   - name: "plain-oneof-no-member"
     path: "/compliance"
     body: '{"reference": "case-1"}'
-    variantTitles: ["kyb", "kyc"]
     headers:
       Content-Type: application/json
 
@@ -31,7 +30,6 @@ cases:
   - name: "required-oneof-no-member"
     path: "/required-compliance"
     body: '{"reference": "case-2"}'
-    variantTitles: ["kyb", "kyc"]
     headers:
       Content-Type: application/json
     errors:
@@ -95,37 +93,57 @@ cases:
     errors:
       - ".*"
 
-  - name: "required-and-plain-oneofs-no-subject"
-    path: "/required-screening"
-    body: '{"reference": "case-4", "region": "eu"}'
+  - name: "contact-no-member"
+    path: "/contact"
+    body: '{}'
+    headers:
+      Content-Type: application/json
+
+  - name: "contact-one-member"
+    path: "/contact"
+    body: '{"email": "x"}'
+    headers:
+      Content-Type: application/json
+
+  - name: "contact-two-members"
+    path: "/contact"
+    body: '{"phone": "x", "post": "y"}'
     headers:
       Content-Type: application/json
     errors:
       - ".*"
 
-  - name: "required-and-plain-oneofs-subject-only"
-    path: "/required-screening"
-    body: '{"reference": "case-4", "kyc": "person"}'
-    headers:
-      Content-Type: application/json
-
-  - name: "required-and-plain-oneofs-one-member-each"
-    path: "/required-screening"
-    body: '{"reference": "case-4", "kyb": "business", "global": true}'
-    headers:
-      Content-Type: application/json
-
-  - name: "required-and-plain-oneofs-two-members-of-subject"
-    path: "/required-screening"
-    body: '{"kyc": "person", "kyb": "business"}'
+  - name: "contact-three-members"
+    path: "/contact"
+    body: '{"email": "x", "phone": "y", "phone": "z"}'
     headers:
       Content-Type: application/json
     errors:
       - ".*"
 
-  - name: "required-and-plain-oneofs-two-members-of-scope"
-    path: "/required-screening"
-    body: '{"kyc": "person", "region": "eu", "global": true}'
+  - name: "delivery-no-member"
+    path: "/delivery"
+    body: '{}'
+    headers:
+      Content-Type: application/json
+
+  - name: "delivery-one-member"
+    path: "/delivery"
+    body: '{"courier": "x"}'
+    headers:
+      Content-Type: application/json
+
+  - name: "delivery-two-members"
+    path: "/delivery"
+    body: '{"mail": "x", "locker": "y"}'
+    headers:
+      Content-Type: application/json
+    errors:
+      - ".*"
+
+  - name: "delivery-three-members"
+    path: "/delivery"
+    body: '{"courier": "x", "mail": "y", "pickup": "z"}'
     headers:
       Content-Type: application/json
     errors:

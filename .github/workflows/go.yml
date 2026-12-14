@@ -17,16 +17,16 @@ jobs:
         go-version: [ '1.26', '1.27' ]
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Configure Go version for matrix
         run: printf "[tools]\ngo = \"%s\"\n" "${{ matrix.go-version }}" > mise.local.toml
 
       - name: Setup Tools
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
 
       - name: Setup Go cache
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/go-build
@@ -42,15 +42,22 @@ jobs:
       - name: Test
         run: just test
 
+      # Tests regenerate missing golden files and descriptors; anything they
+      # leave behind means generated output wasn't committed.
+      - name: Check generated files are committed
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+
   golangci:
     name: lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Tools
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
       - name: Setup Go cache
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/go-build
@@ -66,18 +73,8 @@ jobs:
     name: vacuum
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Tools
-        uses: jdx/mise-action@v4
-      - name: Setup Go cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-          key: ${{ runner.os }}-go-vacuum-${{ hashFiles('**/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-vacuum-
-            ${{ runner.os }}-go-
+        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
       - name: Run vacuum on golden specs
         run: just vacuum
